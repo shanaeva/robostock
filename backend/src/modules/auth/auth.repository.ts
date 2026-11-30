@@ -146,6 +146,51 @@ export class AuthRepository {
     });
   }
 
+  updateName(userId: string, name: string) {
+    return this.prisma.user.update({
+      where: { id: userId },
+      data: { name },
+    });
+  }
+
+  updateEmail(userId: string, email: string) {
+    return this.prisma.user.update({
+      where: { id: userId },
+      data: { email, verifiedAt: null },
+    });
+  }
+
+  setPendingEmail(userId: string, pendingEmail: string) {
+    return this.prisma.user.update({
+      where: { id: userId },
+      data: { pendingEmail },
+    });
+  }
+
+  confirmEmailChange(userId: string, newEmail: string) {
+    return this.prisma.user.update({
+      where: { id: userId },
+      data: { email: newEmail, pendingEmail: null, verifiedAt: new Date() },
+    });
+  }
+
+  findUserByEmailOrPendingEmail(email: string, excludeId: string) {
+    return this.prisma.user.findFirst({
+      where: {
+        OR: [{ email }, { pendingEmail: email }],
+        id: { not: excludeId },
+      },
+      select: { id: true },
+    });
+  }
+
+  findUserByEmailExcluding(email: string, excludeId: string) {
+    return this.prisma.user.findFirst({
+      where: { email, id: { not: excludeId } },
+      select: { id: true },
+    });
+  }
+
   $transaction<T>(fn: (tx: Prisma.TransactionClient) => Promise<T>) {
     return this.prisma.$transaction(fn);
   }

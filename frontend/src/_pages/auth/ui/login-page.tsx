@@ -1,4 +1,5 @@
 import { LoginForm } from '@/features/auth';
+import { AuthCard } from './auth-card';
 
 export function LoginPage({
   defaultEmail,
@@ -8,8 +9,8 @@ export function LoginPage({
   from?: string;
 }) {
   return (
-    <main className="flex flex-1 items-center justify-center px-4">
+    <AuthCard>
       <LoginForm defaultEmail={defaultEmail} from={from} />
-    </main>
+    </AuthCard>
   );
 }

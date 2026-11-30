@@ -1,1 +1,5 @@
-export { HomePage as default } from '@/_pages/home';
+import { redirect } from 'next/navigation';
+
+export default function RootPage() {
+  redirect('/auth/login');
+}

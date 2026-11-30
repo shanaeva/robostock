@@ -32,7 +32,10 @@ const INVALID_CODE =
   'Код неверен, истёк или уже использован. Запросите новый код.';
 
 export function publicUser(
-  user: Pick<User, 'id' | 'name' | 'email' | 'role' | 'verifiedAt'>,
+  user: Pick<
+    User,
+    'id' | 'name' | 'email' | 'role' | 'verifiedAt' | 'pendingEmail'
+  >,
 ) {
   return {
     id: user.id,
@@ -40,6 +43,7 @@ export function publicUser(
     email: user.email,
     role: user.role,
     emailVerified: user.verifiedAt !== null,
+    pendingEmail: user.pendingEmail ?? undefined,
   };
 }
 
@@ -359,7 +363,12 @@ export class AuthService {
   }
 
   private async credentials(
-    user: User | Pick<User, 'id' | 'name' | 'email' | 'role' | 'verifiedAt'>,
+    user:
+      | User
+      | Pick<
+          User,
+          'id' | 'name' | 'email' | 'role' | 'verifiedAt' | 'pendingEmail'
+        >,
     sessionId: string,
     refreshToken: string,
   ) {
@@ -378,6 +387,126 @@ export class AuthService {
       refreshToken,
       sessionId,
     };
+  }
+
+  async updateName(userId: string, name: string) {
+    const user = await this.repository.updateName(userId, name);
+
+    return { user: publicUser(user) };
+  }
+
+  async updateEmail(userId: string, newEmail: string) {
+    const conflict = await this.repository.findUserByEmailOrPendingEmail(
+      newEmail,
+      userId,
+    );
+
+    if (conflict) {
+      throw new BadRequestException({
+        message: 'Этот email уже используется.',
+        code: 'EMAIL_TAKEN',
+      });
+    }
+
+    await this.repository.setPendingEmail(userId, newEmail);
+
+    if (this.emailEnabled) {
+      const code = generateCode();
+      const digest = codeDigest(
+        this.codeSecret,
+        newEmail,
+        'CHANGE_EMAIL',
+        code,
+      );
+      await this.repository.upsertEmailCode({
+        userId,
+        purpose: 'CHANGE_EMAIL',
+        digest,
+        expiresAt: new Date(Date.now() + CODE_TTL_MS),
+      });
+      this.mail.sendCodeFireAndForget(newEmail, code, 'CHANGE_EMAIL');
+    }
+
+    return { message: 'Код подтверждения отправлен на новый email.' };
+  }
+
+  async confirmEmailChange(userId: string, code: string) {
+    const user = await this.repository.findUserById(userId);
+
+    if (!user?.pendingEmail) {
+      throw new BadRequestException({
+        message: 'Нет ожидающего подтверждения email.',
+        code: 'NO_PENDING_EMAIL',
+      });
+    }
+
+    const record = await this.repository.findActiveEmailCode(
+      userId,
+      'CHANGE_EMAIL',
+    );
+
+    if (!record) {
+      throw new BadRequestException({
+        message: 'Код недействителен или истёк.',
+        code: 'INVALID_CODE',
+      });
+    }
+
+    if (record.attempts >= 5) {
+      throw new BadRequestException({
+        message: 'Превышено число попыток.',
+        code: 'TOO_MANY_ATTEMPTS',
+      });
+    }
+
+    const expected = codeDigest(
+      this.codeSecret,
+      user.pendingEmail,
+      'CHANGE_EMAIL',
+      code,
+    );
+
+    if (expected !== record.digest) {
+      await this.repository.incrementCodeAttempts(record.id);
+      throw new BadRequestException({
+        message: 'Неверный код.',
+        code: 'INVALID_CODE',
+      });
+    }
+
+    await this.repository.consumeEmailCode(record.id);
+    const updated = await this.repository.confirmEmailChange(
+      userId,
+      user.pendingEmail,
+    );
+
+    return { user: publicUser(updated) };
+  }
+
+  async updatePassword(
+    userId: string,
+    currentPassword: string,
+    newPassword: string,
+  ) {
+    const user = await this.repository.findUserById(userId);
+
+    if (!user) {
+      throw new UnauthorizedException();
+    }
+
+    const valid = await verifyPassword(currentPassword, user.passwordHash);
+
+    if (!valid) {
+      throw new BadRequestException({
+        message: 'Неверный текущий пароль.',
+        code: 'INVALID_PASSWORD',
+      });
+    }
+
+    const hash = await hashPassword(newPassword);
+    await this.repository.updatePasswordHash(userId, hash);
+
+    return { message: 'Пароль изменён.' };
   }
 
   private async parseClaims(token: string) {
