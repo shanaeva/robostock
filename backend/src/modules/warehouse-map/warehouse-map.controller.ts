@@ -12,6 +12,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
+  ApiConflictResponse,
   ApiForbiddenResponse,
   ApiHeader,
   ApiInternalServerErrorResponse,
@@ -53,11 +54,13 @@ export class WarehouseMapController {
   @ApiOperation({
     summary: 'Apply an atomic batch of map object changes',
     description:
+      'Create requires a client-generated UUID in objectId; later changes can reference it in the same batch. ' +
       'Changes are applied strictly in order and either all succeed or none are saved. ' +
       'Every robot must end up orthogonally adjacent to at least one station; the station direction does not matter. ' +
       'Robots cannot be moved, and a station cannot be deleted while a robot is adjacent to it.',
   })
   @ApiNoContentResponse({ description: 'The batch was applied' })
+  @ApiConflictResponse({ standardSchema: apiErrorSchema })
   @ApiBadRequestResponse({ standardSchema: apiErrorSchema })
   @ApiUnauthorizedResponse({ standardSchema: apiErrorSchema })
   @ApiForbiddenResponse({

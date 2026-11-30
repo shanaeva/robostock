@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import {
   NotFoundException,
   UnprocessableEntityException,
@@ -36,12 +37,14 @@ const warehouse: WarehouseMapState = {
 
 const createObstacle = (x: number, y: number): ObjectChange => ({
   type: 'create',
+  objectId: randomUUID(),
   objectType: 'obstacle',
   x,
   y,
 });
 const createStation = (x: number, y: number): ObjectChange => ({
   type: 'create',
+  objectId: randomUUID(),
   objectType: 'station',
   name: 'Station',
   x,
@@ -50,6 +53,7 @@ const createStation = (x: number, y: number): ObjectChange => ({
 });
 const createRobot = (x: number, y: number): ObjectChange => ({
   type: 'create',
+  objectId: randomUUID(),
   objectType: 'robot',
   name: 'Robot',
   x,

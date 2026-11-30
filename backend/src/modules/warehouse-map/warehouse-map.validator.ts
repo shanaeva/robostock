@@ -16,6 +16,7 @@ export interface WarehouseMapState {
 }
 
 export type OperationFailureReason =
+  | 'ID_ALREADY_EXISTS'
   | 'NOT_FOUND'
   | 'OUT_OF_BOUNDS'
   | 'CELL_OCCUPIED'
@@ -93,6 +94,10 @@ export function validateObjectChanges(
     });
 
     if (change.type === 'create') {
+      if (objects.has(change.objectId)) {
+        return fail('ID_ALREADY_EXISTS');
+      }
+
       if (!isInside(change.x, change.y)) {
         return fail('OUT_OF_BOUNDS');
       }
@@ -106,7 +111,7 @@ export function validateObjectChanges(
       if (change.objectType === 'robot') {
         robotCells.add(key);
       }
-      objects.set(`created:${String(index)}`, {
+      objects.set(change.objectId, {
         createdAt: index,
         objectType: change.objectType,
         x: change.x,

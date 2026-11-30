@@ -25,6 +25,7 @@ export const MAX_CHANGES_PER_BATCH = 400;
 const createObstacleChangeSchema = z
   .strictObject({
     type: z.literal('create'),
+    objectId: objectIdSchema,
     objectType: z.literal('obstacle'),
     x: coordinateSchema,
     y: coordinateSchema,
@@ -34,6 +35,7 @@ const createObstacleChangeSchema = z
 const createStationChangeSchema = z
   .strictObject({
     type: z.literal('create'),
+    objectId: objectIdSchema,
     objectType: z.literal('station'),
     name: nameSchema,
     x: coordinateSchema,
@@ -45,6 +47,7 @@ const createStationChangeSchema = z
 const createRobotChangeSchema = z
   .strictObject({
     type: z.literal('create'),
+    objectId: objectIdSchema,
     objectType: z.literal('robot'),
     name: nameSchema,
     x: coordinateSchema,
@@ -95,7 +98,13 @@ export const batchObjectChangesSchema = z
     examples: [
       {
         changes: [
-          { type: 'create', objectType: 'obstacle', x: 3, y: 4 },
+          {
+            type: 'create',
+            objectType: 'obstacle',
+            objectId: '11111111-1111-4111-8111-111111111111',
+            x: 3,
+            y: 4,
+          },
           {
             type: 'move',
             objectType: 'station',

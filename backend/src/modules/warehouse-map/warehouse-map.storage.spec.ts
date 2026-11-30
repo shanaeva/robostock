@@ -1,4 +1,4 @@
-import { ServiceUnavailableException } from '@nestjs/common';
+import { ConflictException, ServiceUnavailableException } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Prisma } from '../../generated/prisma/client.js';
 import type { PrismaService } from '../../prisma/prisma.service.js';
@@ -139,24 +139,39 @@ describe('PrismaWarehouseMapStorage', () => {
   it('creates objects of every type scoped to the warehouse', async () => {
     await run((t) =>
       t.applyOperations(WAREHOUSE_ID, [
-        { type: 'create', objectType: 'obstacle', x: 1, y: 2 },
         {
           type: 'create',
+          objectId: OBJECT_ID,
+          objectType: 'obstacle',
+          x: 1,
+          y: 2,
+        },
+        {
+          type: 'create',
+          objectId: OBJECT_ID,
           objectType: 'station',
           name: 'S',
           x: 3,
           y: 4,
           direction: 'north',
         },
-        { type: 'create', objectType: 'robot', name: 'R', x: 5, y: 6 },
+        {
+          type: 'create',
+          objectId: OBJECT_ID,
+          objectType: 'robot',
+          name: 'R',
+          x: 5,
+          y: 6,
+        },
       ]),
     );
 
     expect(tx.obstacle.create).toHaveBeenCalledWith({
-      data: { warehouseId: WAREHOUSE_ID, x: 1, y: 2 },
+      data: { id: OBJECT_ID, warehouseId: WAREHOUSE_ID, x: 1, y: 2 },
     });
     expect(tx.station.create).toHaveBeenCalledWith({
       data: {
+        id: OBJECT_ID,
         warehouseId: WAREHOUSE_ID,
         x: 3,
         y: 4,
@@ -165,7 +180,7 @@ describe('PrismaWarehouseMapStorage', () => {
       },
     });
     expect(tx.robot.create).toHaveBeenCalledWith({
-      data: { warehouseId: WAREHOUSE_ID, x: 5, y: 6, name: 'R' },
+      data: { id: OBJECT_ID, warehouseId: WAREHOUSE_ID, x: 5, y: 6, name: 'R' },
     });
   });
 
@@ -221,7 +236,14 @@ describe('PrismaWarehouseMapStorage', () => {
     await run((t) =>
       t.applyOperations(WAREHOUSE_ID, [
         { type: 'delete', objectType: 'obstacle', objectId: OBJECT_ID },
-        { type: 'create', objectType: 'robot', name: 'R', x: 1, y: 1 },
+        {
+          type: 'create',
+          objectId: OBJECT_ID,
+          objectType: 'robot',
+          name: 'R',
+          x: 1,
+          y: 1,
+        },
         {
           type: 'move',
           objectType: 'station',
@@ -292,6 +314,18 @@ describe('PrismaWarehouseMapStorage', () => {
     $transaction.mockRejectedValue(failure);
 
     await expect(run(() => Promise.resolve())).rejects.toBe(failure);
+  });
+
+  it('reports a database uniqueness collision as 409', async () => {
+    $transaction.mockRejectedValue(
+      new Prisma.PrismaClientKnownRequestError('duplicate', {
+        code: 'P2002',
+        clientVersion: 'unit-test',
+      }),
+    );
+    await expect(run(() => Promise.resolve())).rejects.toBeInstanceOf(
+      ConflictException,
+    );
   });
 
   it('propagates work failures so Prisma rolls the transaction back', async () => {

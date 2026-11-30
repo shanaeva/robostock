@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { Server } from 'node:http';
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { INestApplication } from '@nestjs/common';
@@ -65,7 +66,13 @@ describe('Warehouse map API with PostgreSQL', () => {
       .send({ changes });
 
   const obstacle = (x: number, y: number) =>
-    ({ type: 'create', objectType: 'obstacle', x, y }) as const;
+    ({
+      type: 'create',
+      objectId: randomUUID(),
+      objectType: 'obstacle',
+      x,
+      y,
+    }) as const;
   const station = (
     x: number,
     y: number,
@@ -74,6 +81,7 @@ describe('Warehouse map API with PostgreSQL', () => {
   ) =>
     ({
       type: 'create',
+      objectId: randomUUID(),
       objectType: 'station',
       name,
       x,
@@ -81,7 +89,14 @@ describe('Warehouse map API with PostgreSQL', () => {
       direction,
     }) as const;
   const robot = (x: number, y: number, name = 'Robot') =>
-    ({ type: 'create', objectType: 'robot', name, x, y }) as const;
+    ({
+      type: 'create',
+      objectId: randomUUID(),
+      objectType: 'robot',
+      name,
+      x,
+      y,
+    }) as const;
 
   const snapshot = async () => {
     const query = {

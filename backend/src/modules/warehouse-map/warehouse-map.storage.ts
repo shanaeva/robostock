@@ -1,4 +1,5 @@
 import {
+  ConflictException,
   Inject,
   Injectable,
   ServiceUnavailableException,
@@ -109,15 +110,16 @@ class PrismaWarehouseMapTransaction implements WarehouseMapTransaction {
     const { tx } = this;
 
     if (operation.type === 'create') {
-      const { x, y } = operation;
+      const { x, y, objectId: id } = operation;
 
       switch (operation.objectType) {
         case 'obstacle':
-          await tx.obstacle.create({ data: { warehouseId, x, y } });
+          await tx.obstacle.create({ data: { id, warehouseId, x, y } });
           break;
         case 'station':
           await tx.station.create({
             data: {
+              id,
               warehouseId,
               x,
               y,
@@ -128,7 +130,7 @@ class PrismaWarehouseMapTransaction implements WarehouseMapTransaction {
           break;
         case 'robot':
           await tx.robot.create({
-            data: { warehouseId, x, y, name: operation.name },
+            data: { id, warehouseId, x, y, name: operation.name },
           });
           break;
       }
@@ -194,6 +196,13 @@ export class PrismaWarehouseMapStorage implements WarehouseMapStorage {
         TRANSACTION_OPTIONS,
       );
     } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        throw new ConflictException('Map object conflicts with existing data');
+      }
+
       if (isBusyError(error)) {
         throw new ServiceUnavailableException();
       }
