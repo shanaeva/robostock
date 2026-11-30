@@ -176,7 +176,7 @@ export class AuthController {
   updateName(@Req() request: AuthenticatedRequest, @Body() body: unknown) {
     const { name } = parseInput(updateNameSchema, body);
 
-    return this.auth.updateName(request.auth!.user.id, name);
+    return this.auth.updateName(request.auth?.user.id ?? '', name);
   }
 
   @Patch('email')
@@ -185,7 +185,7 @@ export class AuthController {
   updateEmail(@Req() request: AuthenticatedRequest, @Body() body: unknown) {
     const { email } = parseInput(updateEmailSchema, body);
 
-    return this.auth.updateEmail(request.auth!.user.id, email);
+    return this.auth.updateEmail(request.auth?.user.id ?? '', email);
   }
 
   @Patch('password')
@@ -198,7 +198,7 @@ export class AuthController {
     );
 
     return this.auth.updatePassword(
-      request.auth!.user.id,
+      request.auth?.user.id ?? '',
       currentPassword,
       newPassword,
     );
@@ -213,7 +213,7 @@ export class AuthController {
   ) {
     const { code } = parseInput(confirmEmailChangeSchema, body);
 
-    return this.auth.confirmEmailChange(request.auth!.user.id, code);
+    return this.auth.confirmEmailChange(request.auth?.user.id ?? '', code);
   }
 
   @Post('forgot-password')

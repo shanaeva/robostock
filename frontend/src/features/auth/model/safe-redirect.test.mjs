@@ -3,9 +3,9 @@ import { getSafeRedirectPath } from './safe-redirect';
 
 describe('getSafeRedirectPath', () => {
   it.each([undefined, null, ''])(
-    'falls back to /dashboard when from is %s',
+    'falls back to /profile when from is %s',
     (from) => {
-      expect(getSafeRedirectPath(from)).toBe('/dashboard');
+      expect(getSafeRedirectPath(from)).toBe('/profile');
     },
   );
 
@@ -21,7 +21,7 @@ describe('getSafeRedirectPath', () => {
     '/\r/evil.com',
     '/.//evil.com',
   ])('rejects an unsafe target: %s', (from) => {
-    expect(getSafeRedirectPath(from)).toBe('/dashboard');
+    expect(getSafeRedirectPath(from)).toBe('/profile');
   });
 
   it.each(['/warehouses', '/dashboard/settings', '/warehouses?page=3#list'])(
