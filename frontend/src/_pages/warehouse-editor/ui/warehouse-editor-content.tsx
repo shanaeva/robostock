@@ -9,14 +9,18 @@ import {
   type WarehouseDetails,
 } from '@/entities/warehouse';
 import { WarehouseEditor } from '@/widgets/warehouse-editor';
-import { loadLayout } from './warehouse-editor/loadLayout';
+import { loadLayout } from '../model/loadLayout';
 import { useMapSaving, MAP_SAVE_ERROR } from '@/features/save-warehouse-map';
 
 function editorSnapshot(warehouse: WarehouseDetails) {
   return { warehouse, layout: loadLayout(warehouse) };
 }
 
-export function WarehouseEditorRoute({ warehouseId }: { warehouseId: string }) {
+export function WarehouseEditorContent({
+  warehouseId,
+}: {
+  warehouseId: string;
+}) {
   return <WarehouseEditorSession key={warehouseId} warehouseId={warehouseId} />;
 }
 

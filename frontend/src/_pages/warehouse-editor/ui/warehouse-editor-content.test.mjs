@@ -14,7 +14,7 @@ import {
 } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getWarehouseDetails, WarehouseApiError } from '@/entities/warehouse';
-import { WarehouseEditorRoute } from './WarehouseEditorRoute';
+import { WarehouseEditorContent } from './warehouse-editor-content';
 
 vi.mock('@/entities/warehouse', async (original) => ({
   ...(await original()),
@@ -49,7 +49,7 @@ function mount() {
     createElement(
       QueryClientProvider,
       { client },
-      createElement(WarehouseEditorRoute, { warehouseId }),
+      createElement(WarehouseEditorContent, { warehouseId }),
     );
 
   return { ...render(tree(id)), tree, client };
