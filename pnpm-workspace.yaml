@@ -10,7 +10,9 @@ enablePrePostScripts: true
 allowBuilds:
   '@prisma/engines': true
   '@scarf/scarf': false
+  esbuild: true
   fsevents: true
+  msw: true
   prisma: true
   sharp: false
   unrs-resolver: false
