@@ -22,6 +22,11 @@ enum StationDirection {
   west
 }
 
+enum PlatformKind {
+  receiving
+  shipping
+}
+
 enum UserRole {
   ADMIN
   USER
@@ -102,24 +107,42 @@ model Warehouse {
   obstacles Obstacle[]
   stations  Station[]
   robots    Robot[]
+  platforms Platform[]
 
   @@unique([ownerId, name])
   @@map("warehouses")
 }
 
-// Cell occupancy across obstacles, stations and robots is enforced by the
-// service under a Warehouse row lock; unique indexes only guard each table.
+// Cell occupancy across all object tables is enforced under a Warehouse lock.
+// SQL migrations make coordinate uniqueness DEFERRABLE for moveGroup; Prisma
+// cannot express this. Preserve it when changing these constraints.
 model Obstacle {
-  id          String   @id @default(uuid()) @db.Uuid
-  warehouseId String   @db.Uuid
-  x           Int
-  y           Int
-  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  id           String   @id @default(uuid()) @db.Uuid
+  warehouseId  String   @db.Uuid
+  x            Int
+  y            Int
+  quarterTurns Int      @default(0)
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
 
   warehouse Warehouse @relation(fields: [warehouseId], references: [id], onDelete: Cascade)
 
   @@unique([warehouseId, x, y])
   @@map("obstacles")
+}
+
+model Platform {
+  id           String       @id @default(uuid()) @db.Uuid
+  warehouseId  String       @db.Uuid
+  kind         PlatformKind
+  x            Int
+  y            Int
+  quarterTurns Int          @default(0)
+  createdAt    DateTime     @default(now()) @db.Timestamptz(3)
+
+  warehouse Warehouse @relation(fields: [warehouseId], references: [id], onDelete: Cascade)
+
+  @@unique([warehouseId, x, y])
+  @@map("platforms")
 }
 
 model Station {

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import type { ObjectChange } from './warehouse-map.schemas.js';
+import type { ObjectChange, ObjectOperation } from './warehouse-map.schemas.js';
 import {
   validateObjectChanges,
   type MapObjectSnapshot,
@@ -24,14 +24,14 @@ const makeMap = (
   objects: MapObjectSnapshot[] = snapshotObjects,
 ): WarehouseMapState => ({ width: 20, height: 20, objects });
 
-const createObstacle = (x: number, y: number): ObjectChange => ({
+const createObstacle = (x: number, y: number): ObjectOperation => ({
   type: 'create',
   objectId: randomUUID(),
   objectType: 'obstacle',
   x,
   y,
 });
-const createStation = (x: number, y: number): ObjectChange => ({
+const createStation = (x: number, y: number): ObjectOperation => ({
   type: 'create',
   objectId: randomUUID(),
   objectType: 'station',
@@ -40,7 +40,7 @@ const createStation = (x: number, y: number): ObjectChange => ({
   y,
   direction: 'north',
 });
-const createRobot = (x: number, y: number): ObjectChange => ({
+const createRobot = (x: number, y: number): ObjectOperation => ({
   type: 'create',
   objectId: randomUUID(),
   objectType: 'robot',
@@ -51,13 +51,13 @@ const createRobot = (x: number, y: number): ObjectChange => ({
 const remove = (
   objectType: 'obstacle' | 'station' | 'robot',
   objectId: string,
-): ObjectChange => ({ type: 'delete', objectType, objectId });
+): ObjectOperation => ({ type: 'delete', objectType, objectId });
 const move = (
   objectType: 'obstacle' | 'station',
   objectId: string,
   x: number,
   y: number,
-): ObjectChange => ({ type: 'move', objectType, objectId, x, y });
+): ObjectOperation => ({ type: 'move', objectType, objectId, x, y });
 
 const validate = (changes: ObjectChange[], map = makeMap()) =>
   validateObjectChanges(map, changes);

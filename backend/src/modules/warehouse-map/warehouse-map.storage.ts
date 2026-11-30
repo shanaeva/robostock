@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
-import type { ObjectChange } from './warehouse-map.schemas.js';
+import type { ObjectChange, ObjectOperation } from './warehouse-map.schemas.js';
 import type {
   WarehouseMapStorage,
   WarehouseMapTransaction,
@@ -50,7 +50,7 @@ class PrismaWarehouseMapTransaction implements WarehouseMapTransaction {
     // abort the wait on the client side with a generic error.
     await this.tx.$executeRaw`SET LOCAL lock_timeout = '3s'`;
 
-    // Every map edit locks the warehouse row first. Cell occupancy spans three
+    // Every map edit locks the warehouse row first. Cell occupancy spans four
     // tables, which no unique constraint can cover, so edits of one warehouse
     // are serialized here. The default READ COMMITTED isolation is required:
     // statements after the lock must see what the previous holder committed.
@@ -69,10 +69,11 @@ class PrismaWarehouseMapTransaction implements WarehouseMapTransaction {
     }
     const where = { warehouseId };
     const select = { id: true, x: true, y: true } as const;
-    const [obstacles, stations, robots] = await Promise.all([
+    const [obstacles, stations, robots, platforms] = await Promise.all([
       this.tx.obstacle.findMany({ where, select }),
       this.tx.station.findMany({ where, select }),
       this.tx.robot.findMany({ where, select }),
+      this.tx.platform.findMany({ where, select: { ...select, kind: true } }),
     ]);
 
     return {
@@ -82,6 +83,7 @@ class PrismaWarehouseMapTransaction implements WarehouseMapTransaction {
         ...obstacles.map((o) => ({ ...o, objectType: 'obstacle' as const })),
         ...stations.map((o) => ({ ...o, objectType: 'station' as const })),
         ...robots.map((o) => ({ ...o, objectType: 'robot' as const })),
+        ...platforms.map(({ kind, ...o }) => ({ ...o, objectType: kind })),
       ],
     };
   }
@@ -92,7 +94,19 @@ class PrismaWarehouseMapTransaction implements WarehouseMapTransaction {
   ): Promise<void> {
     // Strictly sequential: the validator frees and reuses cells in this order.
     for (const operation of operations) {
-      await this.apply(warehouseId, operation);
+      if (operation.type === 'moveGroup') {
+        // Validation checked the group's final cells under the warehouse lock.
+        // Defer per-table uniqueness only while members exchange positions.
+        await this.tx
+          .$executeRaw`SET CONSTRAINTS "obstacles_warehouseId_x_y_key", "stations_warehouseId_x_y_key", "robots_warehouseId_x_y_key", "platforms_warehouseId_x_y_key" DEFERRED`;
+        for (const move of operation.moves) {
+          await this.apply(warehouseId, { type: 'move', ...move });
+        }
+        await this.tx
+          .$executeRaw`SET CONSTRAINTS "obstacles_warehouseId_x_y_key", "stations_warehouseId_x_y_key", "robots_warehouseId_x_y_key", "platforms_warehouseId_x_y_key" IMMEDIATE`;
+      } else {
+        await this.apply(warehouseId, operation);
+      }
     }
   }
 
@@ -105,7 +119,7 @@ class PrismaWarehouseMapTransaction implements WarehouseMapTransaction {
 
   private async apply(
     warehouseId: string,
-    operation: ObjectChange,
+    operation: ObjectOperation,
   ): Promise<void> {
     const { tx } = this;
 
@@ -114,7 +128,28 @@ class PrismaWarehouseMapTransaction implements WarehouseMapTransaction {
 
       switch (operation.objectType) {
         case 'obstacle':
-          await tx.obstacle.create({ data: { id, warehouseId, x, y } });
+          await tx.obstacle.create({
+            data: {
+              id,
+              warehouseId,
+              x,
+              y,
+              quarterTurns: operation.quarterTurns ?? 0,
+            },
+          });
+          break;
+        case 'receiving':
+        case 'shipping':
+          await tx.platform.create({
+            data: {
+              id,
+              warehouseId,
+              x,
+              y,
+              kind: operation.objectType,
+              quarterTurns: operation.quarterTurns ?? 0,
+            },
+          });
           break;
         case 'station':
           await tx.station.create({
@@ -145,6 +180,23 @@ class PrismaWarehouseMapTransaction implements WarehouseMapTransaction {
 
     if (operation.type === 'delete') {
       ({ count } = await this.deleteOne(operation.objectType, where));
+    } else if (operation.type === 'rotate') {
+      if (operation.objectType === 'station') {
+        ({ count } = await tx.station.updateMany({
+          where,
+          data: { direction: operation.direction },
+        }));
+      } else if (operation.objectType === 'obstacle') {
+        ({ count } = await tx.obstacle.updateMany({
+          where,
+          data: { quarterTurns: operation.quarterTurns },
+        }));
+      } else {
+        ({ count } = await tx.platform.updateMany({
+          where: { ...where, kind: operation.objectType },
+          data: { quarterTurns: operation.quarterTurns },
+        }));
+      }
     } else {
       const data = { x: operation.x, y: operation.y };
       ({ count } = await this.moveOne(operation.objectType, where, data));
@@ -156,7 +208,7 @@ class PrismaWarehouseMapTransaction implements WarehouseMapTransaction {
   }
 
   private deleteOne(
-    objectType: ObjectChange['objectType'],
+    objectType: ObjectOperation['objectType'],
     where: { id: string; warehouseId: string },
   ): Promise<Prisma.BatchPayload> {
     switch (objectType) {
@@ -166,6 +218,11 @@ class PrismaWarehouseMapTransaction implements WarehouseMapTransaction {
         return this.tx.station.deleteMany({ where });
       case 'robot':
         return this.tx.robot.deleteMany({ where });
+      case 'receiving':
+      case 'shipping':
+        return this.tx.platform.deleteMany({
+          where: { ...where, kind: objectType },
+        });
     }
   }
 
@@ -179,6 +236,14 @@ class PrismaWarehouseMapTransaction implements WarehouseMapTransaction {
         return this.tx.obstacle.updateMany({ where, data });
       case 'station':
         return this.tx.station.updateMany({ where, data });
+      case 'robot':
+        return this.tx.robot.updateMany({ where, data });
+      case 'receiving':
+      case 'shipping':
+        return this.tx.platform.updateMany({
+          where: { ...where, kind: objectType },
+          data,
+        });
     }
   }
 }

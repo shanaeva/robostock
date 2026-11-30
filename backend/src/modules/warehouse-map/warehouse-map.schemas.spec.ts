@@ -60,11 +60,12 @@ describe('objectChangeSchema', () => {
     { type: 'delete', objectType: 'robot', objectId: ID },
     moveObstacle,
     { ...moveObstacle, objectType: 'station' },
+    { ...moveObstacle, objectType: 'robot' },
   ])('accepts a valid operation (%#)', (input) => {
     expect(objectChangeSchema.parse(input)).toEqual(input);
   });
 
-  it.each(['robot', 'wall'])('rejects moving a %s', (objectType) => {
+  it.each(['wall'])('rejects moving a %s', (objectType) => {
     expect(
       objectChangeSchema.safeParse({ ...moveObstacle, objectType }).success,
     ).toBe(false);

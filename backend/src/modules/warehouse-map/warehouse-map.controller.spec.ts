@@ -275,7 +275,19 @@ describe('WarehouseMapController', () => {
   });
 
   it.each([
-    ['robot movement', { changes: [{ ...moveStation, objectType: 'robot' }] }],
+    [
+      'robot rotation',
+      {
+        changes: [
+          {
+            type: 'rotate',
+            objectId: OBJECT_ID,
+            objectType: 'robot',
+            quarterTurns: 1,
+          },
+        ],
+      },
+    ],
     ['a missing changes field', {}],
     ['an empty batch', { changes: [] }],
     ['more than 400 changes', { changes: Array(401).fill(createObstacle) }],

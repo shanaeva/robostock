@@ -1,6 +1,6 @@
-import type { ObjectChange } from './warehouse-map.schemas.js';
+import type { ObjectChange, ObjectOperation } from './warehouse-map.schemas.js';
 
-export type MapObjectType = ObjectChange['objectType'];
+export type MapObjectType = ObjectOperation['objectType'];
 
 export interface MapObjectSnapshot {
   id: string;
@@ -93,6 +93,52 @@ export function validateObjectChanges(
       failure: { index, reason, change },
     });
 
+    if (change.type === 'moveGroup') {
+      const movedIds = new Set<string>();
+      // Release only group members' old cells. Other objects stay occupied.
+      for (const move of change.moves) {
+        const target = objects.get(move.objectId);
+
+        if (!target || target.objectType !== move.objectType) {
+          return fail('NOT_FOUND');
+        }
+
+        if (movedIds.has(move.objectId)) {
+          return fail('ID_ALREADY_EXISTS');
+        }
+
+        if (!isInside(move.x, move.y)) {
+          return fail('OUT_OF_BOUNDS');
+        }
+        movedIds.add(move.objectId);
+        occupied.delete(cellKey(target.x, target.y));
+
+        if (target.objectType === 'robot') {
+          robotCells.delete(cellKey(target.x, target.y));
+        }
+      }
+      for (const move of change.moves) {
+        const key = cellKey(move.x, move.y);
+
+        if (occupied.has(key)) {
+          return fail('CELL_OCCUPIED');
+        }
+        occupied.add(key);
+
+        if (move.objectType === 'robot') {
+          robotCells.add(key);
+        }
+        const target = objects.get(move.objectId);
+
+        if (target) {
+          target.x = move.x;
+          target.y = move.y;
+        }
+      }
+      operations.push(change);
+      continue;
+    }
+
     if (change.type === 'create') {
       if (objects.has(change.objectId)) {
         return fail('ID_ALREADY_EXISTS');
@@ -127,6 +173,11 @@ export function validateObjectChanges(
       return fail('NOT_FOUND');
     }
 
+    if (change.type === 'rotate') {
+      operations.push(change);
+      continue;
+    }
+
     if (change.type === 'delete') {
       // Checked against the batch state so far: another adjacent station does
       // not lift the restriction, but deleting the robot first does.
@@ -158,6 +209,11 @@ export function validateObjectChanges(
 
     if (occupied.has(key)) {
       return fail('CELL_OCCUPIED');
+    }
+
+    if (target.objectType === 'robot') {
+      robotCells.delete(cellKey(target.x, target.y));
+      robotCells.add(key);
     }
     occupied.delete(cellKey(target.x, target.y));
     occupied.add(key);
