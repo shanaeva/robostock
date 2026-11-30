@@ -20,7 +20,7 @@ vi.mock('@/entities/warehouse', async (original) => ({
   ...(await original()),
   getWarehouseDetails: vi.fn(),
 }));
-vi.mock('./warehouse-editor/WarehouseEditor', () => ({
+vi.mock('@/widgets/warehouse-editor', () => ({
   WarehouseEditor: function Editor({ columns, rows, initialLayout }) {
     const [local, setLocal] = useState(0);
 

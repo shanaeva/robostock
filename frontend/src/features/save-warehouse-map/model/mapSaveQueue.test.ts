@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { WarehouseMapChange } from '@/entities/warehouse';
+import type { WarehouseMapChange } from './map-commands';
 import { createMapSaveQueue } from './mapSaveQueue';
 
 const move = (n: number): WarehouseMapChange => ({
@@ -158,7 +158,9 @@ describe('map save queue', () => {
     const expected = structuredClone(commands);
     queue.enqueue(commands);
 
-    if (commands[0].type === 'moveGroup') {commands[0].moves[0].x = 99;}
+    if (commands[0].type === 'moveGroup') {
+      commands[0].moves[0].x = 99;
+    }
     commands.push(move(9));
     await vi.advanceTimersByTimeAsync(300);
     expect(send).toHaveBeenCalledWith(expected);
@@ -187,8 +189,11 @@ describe('map save queue', () => {
       queue.enqueue([move(2)]);
       queue.dispose();
 
-      if (outcome === 'resolve') {request.resolve();}
-      else {request.reject(new Error('late error'));}
+      if (outcome === 'resolve') {
+        request.resolve();
+      } else {
+        request.reject(new Error('late error'));
+      }
       await vi.advanceTimersByTimeAsync(1000);
       expect(send).toHaveBeenCalledTimes(1);
       expect(onError).not.toHaveBeenCalled();

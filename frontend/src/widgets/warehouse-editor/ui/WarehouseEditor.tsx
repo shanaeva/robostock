@@ -1,16 +1,16 @@
 'use client';
 
-import type { WarehouseMapChange } from '@/entities/warehouse';
-import type { WarehouseEditorProps } from './types';
+import type { WarehouseMapChange } from '@/features/save-warehouse-map';
+import type { WarehouseEditorProps } from '../model/types';
 import {
   type WarehouseLayout,
   GridCanvas,
   resolveDimension,
 } from '@/entities/warehouse-editor';
 
-import { WarehouseObjectsSidebar } from './palette/WarehouseObjectsSidebar';
-import { useScenePlacement } from './useScenePlacement';
-import { ObjectContextMenu } from './ObjectContextMenu';
+import { WarehouseObjectsSidebar } from './WarehouseObjectsSidebar';
+import { useScenePlacement } from '../model/useScenePlacement';
+import { ObjectContextMenu } from '@/features/delete-map-object';
 
 export function WarehouseEditor({
   columns: requestedColumns,

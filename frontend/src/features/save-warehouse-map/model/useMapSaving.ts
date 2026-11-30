@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
-import {
-  saveWarehouseMap,
-  type WarehouseMapChange,
-} from '@/entities/warehouse';
+import { saveWarehouseMap } from '../api/save-map';
+import type { WarehouseMapChange } from './map-commands';
 import { createMapSaveQueue, type MapSaveState } from './mapSaveQueue';
 
 export const MAP_SAVE_ERROR =

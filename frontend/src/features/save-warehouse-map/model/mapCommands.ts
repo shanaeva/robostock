@@ -4,7 +4,7 @@ import type {
   MapObjectRotation,
   MapObjectType,
   WarehouseMapChange,
-} from '@/entities/warehouse';
+} from './map-commands';
 import {
   type LayoutChange,
   fixtureElements,

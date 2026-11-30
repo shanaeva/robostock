@@ -8,9 +8,9 @@ import {
   getWarehouseErrorMessage,
   type WarehouseDetails,
 } from '@/entities/warehouse';
-import { WarehouseEditor } from './warehouse-editor/WarehouseEditor';
+import { WarehouseEditor } from '@/widgets/warehouse-editor';
 import { loadLayout } from './warehouse-editor/loadLayout';
-import { useMapSaving, MAP_SAVE_ERROR } from './warehouse-editor/useMapSaving';
+import { useMapSaving, MAP_SAVE_ERROR } from '@/features/save-warehouse-map';
 
 function editorSnapshot(warehouse: WarehouseDetails) {
   return { warehouse, layout: loadLayout(warehouse) };

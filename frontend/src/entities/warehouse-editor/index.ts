@@ -6,7 +6,11 @@ export {
   planObjectRemoval,
   planStationRotation,
 } from './model/layout';
-export type { LayoutChange } from './model/layout';
+export type {
+  LayoutChange,
+  PlanLayoutChange,
+  CommitLayoutChange,
+} from './model/layout';
 export {
   cellKey,
   isInGrid,

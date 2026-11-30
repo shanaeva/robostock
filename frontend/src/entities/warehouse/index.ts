@@ -1,14 +1,6 @@
 export { createWarehouseHttpApi } from './api/http-api';
 export { getWarehouseDetails } from './api/details';
-export { saveWarehouseMap } from './api/save-map';
 export type { WarehouseDetails } from './model/api-contract';
-export type {
-  MapObjectType,
-  MapObjectCreate,
-  MapObjectMove,
-  MapObjectRotation,
-  WarehouseMapChange,
-} from './model/map-commands';
 export {
   WarehouseApiError,
   getWarehouseErrorMessage,

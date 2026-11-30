@@ -14,22 +14,21 @@ import {
   type HitTest,
   type PlacementDrag,
   type SceneObject,
-  createSceneElement,
   sameCell,
 } from '@/entities/warehouse-editor';
+import { createPaletteObject } from '@/features/place-map-object';
+import type { DeleteTarget } from '@/features/delete-map-object';
 import type { ActiveDrag, EditorTool, SceneDrop } from './types';
 
 const LONG_PRESS_MS = 500;
 const LONG_PRESS_TOLERANCE = 8;
-
-export type ContextMenuTarget = { key: string; x: number; y: number };
 
 type ScenePointerOptions = {
   objects: SceneObjects;
   tool: EditorTool;
   onGestureStart: () => void;
   onDrop: (drag: SceneDrop, cell: GridCell) => void;
-  onContextMenu: (target: ContextMenuTarget | null) => void;
+  onContextMenu: (target: DeleteTarget | null) => void;
   onDismissMenu: () => void;
 };
 
@@ -172,16 +171,7 @@ export function useScenePointer({
     pointerHandlers: {
       startFromPalette(event: PointerEvent, kind: ElementKind) {
         if (canStart(event)) {
-          start(
-            event,
-            {
-              ...createSceneElement(kind, { column: 0, row: 0 }),
-              id: crypto.randomUUID(),
-              ...(kind === 'robot' && { name: 'Робот' }),
-              ...(kind === 'charger' && { name: 'Станция' }),
-            },
-            null,
-          );
+          start(event, createPaletteObject(kind), null);
         }
       },
       startFromGrid(event: PointerEvent) {

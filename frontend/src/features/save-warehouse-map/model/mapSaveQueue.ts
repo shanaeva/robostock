@@ -1,4 +1,4 @@
-import type { WarehouseMapChange } from '@/entities/warehouse';
+import type { WarehouseMapChange } from './map-commands';
 
 const BATCH_DELAY_MS = 300;
 const MAX_OPERATIONS = 400;

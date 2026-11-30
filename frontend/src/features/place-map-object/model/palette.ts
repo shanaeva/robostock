@@ -1,4 +1,5 @@
-import type { PaletteElement } from '../types';
+import type { ElementKind } from '@/entities/warehouse-editor';
+type PaletteElement = { id: ElementKind; label: string };
 
 export const PREVIEW_WIDTH = 40;
 export const PALETTE_ROW_HEIGHT = 60;

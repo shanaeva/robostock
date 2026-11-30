@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 // Test-only imports: validate the actual wire contract and server rules without
 // coupling the browser bundle to backend code.
-import { batchObjectChangesSchema } from '../../../../../../backend/src/modules/warehouse-map/warehouse-map.schemas';
+import { batchObjectChangesSchema } from '../../../../../backend/src/modules/warehouse-map/warehouse-map.schemas';
 import {
   validateObjectChanges,
   type MapObjectType,
-} from '../../../../../../backend/src/modules/warehouse-map/warehouse-map.validator';
+} from '../../../../../backend/src/modules/warehouse-map/warehouse-map.validator';
 import { mapCommandsForChange } from './mapCommands';
 import {
   applyLayoutChange,
@@ -20,7 +20,7 @@ import {
   type SceneObject,
 } from '@/entities/warehouse-editor';
 
-import type { WarehouseMapChange } from '@/entities/warehouse';
+import type { WarehouseMapChange } from './map-commands';
 
 const id = (n: number) =>
   `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;

@@ -25,6 +25,12 @@ import {
 
 type FixtureUpdate = [key: string, fixture: Fixture | null];
 export type LayoutChange = { updates: FixtureUpdate[] };
+export type PlanLayoutChange = (
+  layout: WarehouseLayout,
+  objects: SceneObjects,
+) => LayoutChange | null;
+// The owner commits against the latest layout and reports whether it was accepted.
+export type CommitLayoutChange = (plan: PlanLayoutChange) => boolean;
 type PlacementPlan = Pick<
   ScenePreview,
   'elements' | 'hiddenKeys' | 'stationPreviews'
