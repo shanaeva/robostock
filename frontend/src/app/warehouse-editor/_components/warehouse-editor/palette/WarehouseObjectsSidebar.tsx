@@ -1,4 +1,4 @@
-import dynamic from 'next/dynamic';
+import { ObjectPreviews } from '@/entities/warehouse-editor';
 import { ROTATE_ICON_PATH } from '../constants';
 import type { EditorTool, PaletteDragHandlers } from '../types';
 import {
@@ -6,10 +6,6 @@ import {
   PALETTE_ROW_HEIGHT,
   PREVIEW_WIDTH,
 } from './constants';
-
-const Icons = dynamic(() => import('./Icons').then((module) => module.Icons), {
-  ssr: false,
-});
 
 const TOOLS = [
   {
@@ -78,7 +74,11 @@ export function WarehouseObjectsSidebar({
           aria-hidden="true"
           className="pointer-events-none absolute left-0 top-0"
         >
-          <Icons />
+          <ObjectPreviews
+            elements={PALETTE_ELEMENTS}
+            width={PREVIEW_WIDTH}
+            rowHeight={PALETTE_ROW_HEIGHT}
+          />
         </div>
         <ul>
           {PALETTE_ELEMENTS.map(({ id, label }) => (

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
-import { cellAtPoint } from '../src/app/warehouse-editor/_components/warehouse-editor/cellAtPoint.ts';
+import { test } from 'vitest';
+import { cellAtPoint } from './cellAtPoint';
 
 const grid = { columns: 3, rows: 2 };
 const hit = (x, y) => cellAtPoint(x, y, grid, 40);

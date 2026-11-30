@@ -1,5 +1,5 @@
 import { CELL_SIZE } from '../constants';
-import type { GridCell, SceneElementProps } from '../types';
+import type { GridCell, SceneElementProps } from '../../model/types';
 import { ChargingStation } from './ChargingStation';
 import { Rack } from './Rack';
 import { ReceivingPlatform } from './ReceivingPlatform';

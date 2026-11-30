@@ -1,6 +1,6 @@
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { saveWarehouseMap } from './save-map';
-import { invalidateCsrf } from '@/shared/api/csrf';
+import { invalidateCsrf } from '@/shared/api';
 
 vi.hoisted(() =>
   vi.stubEnv('NEXT_PUBLIC_API_BASE_URL', 'https://api.example.test'),

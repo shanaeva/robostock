@@ -1,9 +1,9 @@
 import { useApplication } from '@pixi/react';
 import type { Container } from 'pixi.js';
 import { useLayoutEffect, useRef } from 'react';
-import { cellAtPoint } from './cellAtPoint';
+import { cellAtPoint } from '../lib/cellAtPoint';
 import { CELL_SIZE } from './constants';
-import type { SceneProps } from './types';
+import type { SceneProps } from '../model/types';
 
 export function useGridHitTest({
   columns,

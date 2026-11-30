@@ -1,4 +1,4 @@
-import type { GridCell, GridSize } from './types';
+import type { GridCell, GridSize } from '../model/types';
 
 export function cellAtPoint(
   x: number,

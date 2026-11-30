@@ -1,5 +1,5 @@
 import { ANGLE_FROM_NORTH, CELL_SIZE } from '../constants';
-import type { ChargingStationProps } from '../types';
+import type { ChargingStationProps } from '../../model/types';
 import { sharedDrawing, verticalGradient } from './drawing';
 const drawChargingStation = sharedDrawing((g) => {
   // Housing and front panel.

@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { WarehouseDetails } from '@/entities/warehouse';
 import { loadLayout } from './loadLayout';
-import { getSceneObjects } from './layoutModel';
 import {
+  getSceneObjects,
   applyLayoutChange,
   planObjectRemoval,
   planObjectRotation,
   planPlacement,
-} from './layout';
-import type { SceneObject } from './types';
+  type SceneObject,
+} from '@/entities/warehouse-editor';
 
 const warehouse: WarehouseDetails = {
   id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',

@@ -1,5 +1,5 @@
 import { CANVAS_BACKGROUND } from './constants';
-import type { SceneProps } from './types';
+import type { SceneProps } from '../model/types';
 import { GridScene } from './GridScene';
 import { PixiCanvas } from './PixiCanvas';
 

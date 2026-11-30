@@ -6,18 +6,18 @@ import {
   useRef,
   useState,
 } from 'react';
-import { cellKey, type SceneObjects } from './layoutModel';
-import type {
-  ActiveDrag,
-  EditorTool,
-  ElementKind,
-  GridCell,
-  HitTest,
-  PlacementDrag,
-  SceneDrop,
-  SceneObject,
-} from './types';
-import { createSceneElement, sameCell } from './utils';
+import {
+  cellKey,
+  type SceneObjects,
+  type ElementKind,
+  type GridCell,
+  type HitTest,
+  type PlacementDrag,
+  type SceneObject,
+  createSceneElement,
+  sameCell,
+} from '@/entities/warehouse-editor';
+import type { ActiveDrag, EditorTool, SceneDrop } from './types';
 
 const LONG_PRESS_MS = 500;
 const LONG_PRESS_TOLERANCE = 8;

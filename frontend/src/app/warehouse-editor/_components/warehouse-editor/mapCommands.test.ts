@@ -13,14 +13,13 @@ import {
   planObjectRotation,
   planPlacement,
   type LayoutChange,
-} from './layout';
-import {
   getSceneObjects,
   type ChargingStation,
   type Fixture,
   type WarehouseLayout,
-} from './layoutModel';
-import type { SceneObject } from './types';
+  type SceneObject,
+} from '@/entities/warehouse-editor';
+
 import type { WarehouseMapChange } from '@/entities/warehouse';
 
 const id = (n: number) =>

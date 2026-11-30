@@ -1,6 +1,6 @@
 import type { Graphics } from 'pixi.js';
 import { CELL_SIZE } from './constants';
-import type { SceneElementProps } from './types';
+import type { SceneElementProps } from '../model/types';
 import { SceneElement } from './elements/SceneElement';
 
 function highlight(graphics: Graphics, color: number) {

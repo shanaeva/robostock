@@ -1,5 +1,5 @@
 import { CELL_SIZE } from '../constants';
-import type { GridCell } from '../types';
+import type { GridCell } from '../../model/types';
 import { sharedDrawing, verticalGradient } from './drawing';
 const drawRack = sharedDrawing((g) => {
   g.roundRect(1.5, 1.5, 37, 37, 0.2).fill(

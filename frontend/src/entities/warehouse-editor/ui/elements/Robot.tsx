@@ -1,5 +1,5 @@
 import { ANGLE_FROM_NORTH, CELL_SIZE } from '../constants';
-import type { RobotProps } from '../types';
+import type { RobotProps } from '../../model/types';
 import { sharedDrawing, verticalGradient } from './drawing';
 const drawChassis = sharedDrawing((g) => {
   // Wheels, shell and electrical contacts.

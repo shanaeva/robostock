@@ -1,4 +1,4 @@
-import { DEFAULT_GRID_DIMENSION } from './constants';
+const DEFAULT_GRID_DIMENSION = 20;
 import type { ElementKind, GridCell, SceneElementProps } from './types';
 
 export function createSceneElement(

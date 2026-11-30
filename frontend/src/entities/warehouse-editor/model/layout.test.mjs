@@ -1,16 +1,13 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from 'vitest';
 import {
   applyLayoutChange,
   planPlacement,
   planObjectRotation,
   planStationRotation,
   planObjectRemoval,
-} from '../src/app/warehouse-editor/_components/warehouse-editor/layout.ts';
-import {
-  cellKey,
-  getSceneObjects,
-} from '../src/app/warehouse-editor/_components/warehouse-editor/layoutModel.ts';
+} from './layout';
+import { cellKey, getSceneObjects } from './layoutModel';
 
 const grid = { columns: 5, rows: 5 };
 const cell = (column, row) => ({ column, row });
@@ -24,7 +21,11 @@ const plan = (layout, element, target, originKey = null) =>
   );
 
 function place(layout, kind, target) {
-  const element = { kind, ...target };
+  const element = { id: `${kind}:${cellKey(target)}`, kind, ...target };
+
+  if (kind === 'robot' || kind === 'charger') {
+    element.name = kind;
+  }
 
   if (kind === 'robot') {
     element.state = 'idle';
@@ -36,7 +37,13 @@ function place(layout, kind, target) {
 }
 
 test('requires a station directly beside a free robot cell', () => {
-  const robot = { kind: 'robot', state: 'idle', ...cell(0, 0) };
+  const robot = {
+    id: 'robot:2,1',
+    name: 'robot',
+    kind: 'robot',
+    state: 'idle',
+    ...cell(0, 0),
+  };
   assert.equal(plan(new Map(), robot, cell(2, 1)), null);
 
   let layout = place(new Map(), 'charger', cell(2, 2));
@@ -46,7 +53,9 @@ test('requires a station directly beside a free robot cell', () => {
 
   layout = place(layout, 'robot', cell(2, 1));
   assert.equal(layout.size, 1);
-  assert.deepEqual(layout.get('2,2').robots, { north: { state: 'idle' } });
+  assert.deepEqual(layout.get('2,2').robots, {
+    north: { id: 'robot:2,1', name: 'robot', state: 'idle' },
+  });
   assert.deepEqual(getSceneObjects(layout).get('2,1'), {
     ...robot,
     ...cell(2, 1),
@@ -71,7 +80,9 @@ test('moves the charger and robot together only when both cells are valid', () =
   const movedLayout = applyLayoutChange(layout, movement);
   assert.equal(movedLayout.has('2,2'), false);
   assert.equal(getSceneObjects(movedLayout).get('2,2').kind, 'robot');
-  assert.deepEqual(movedLayout.get('2,3').robots, { north: { state: 'idle' } });
+  assert.deepEqual(movedLayout.get('2,3').robots, {
+    north: { id: 'robot:2,1', name: 'robot', state: 'idle' },
+  });
 });
 
 test('moving a robot can change its side and its station', () => {
@@ -86,7 +97,9 @@ test('moving a robot can change its side and its station', () => {
     'east',
   ]);
   layout = applyLayoutChange(layout, sameStation);
-  assert.deepEqual(layout.get('1,2').robots, { east: { state: 'idle' } });
+  assert.deepEqual(layout.get('1,2').robots, {
+    east: { id: 'robot:1,1', name: 'robot', state: 'idle' },
+  });
 
   const anotherStation = plan(
     layout,
@@ -97,7 +110,9 @@ test('moving a robot can change its side and its station', () => {
   assert.ok(anotherStation);
   layout = applyLayoutChange(layout, anotherStation);
   assert.deepEqual(layout.get('1,2').robots, {});
-  assert.deepEqual(layout.get('3,2').robots, { north: { state: 'idle' } });
+  assert.deepEqual(layout.get('3,2').robots, {
+    north: { id: 'robot:1,1', name: 'robot', state: 'idle' },
+  });
 });
 
 test('aligns station and robot contacts in the preview and scene on every side', () => {
@@ -188,6 +203,7 @@ test('rotates every floor fixture in place and keeps its angle when moved', () =
       assert.ok(rotation);
       layout = applyLayoutChange(layout, rotation);
       assert.deepEqual(getSceneObjects(layout).get(key), {
+        id: `${kind}:${key}`,
         kind,
         ...target,
         quarterTurns,
@@ -210,7 +226,7 @@ test('rotates every floor fixture in place and keeps its angle when moved', () =
     );
     assert.ok(movement);
     assert.deepEqual(movement.elements, [
-      { kind, ...destination, quarterTurns: 1 },
+      { id: `${kind}:${key}`, kind, ...destination, quarterTurns: 1 },
     ]);
   }
 });

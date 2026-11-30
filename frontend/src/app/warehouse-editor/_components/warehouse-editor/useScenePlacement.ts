@@ -8,20 +8,17 @@ import {
   planObjectRotation,
   planPlacement,
   type LayoutChange,
-} from './layout';
-import {
   cellKey,
   getSceneObjects,
   type SceneObjects,
   type WarehouseLayout,
-} from './layoutModel';
-import type {
-  EditorTool,
-  GridCell,
-  GridSize,
-  SceneDrop,
-  ScenePreview,
-} from './types';
+  type GridCell,
+  type GridSize,
+  type ScenePreview,
+} from '@/entities/warehouse-editor';
+
+import type { EditorTool, SceneDrop } from './types';
+
 import { useScenePointer, type ContextMenuTarget } from './useScenePointer';
 
 const rotateCursorSvg =

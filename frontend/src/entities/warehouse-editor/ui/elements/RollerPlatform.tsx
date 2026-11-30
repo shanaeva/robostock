@@ -1,5 +1,5 @@
 import { CELL_SIZE } from '../constants';
-import type { RollerPlatformProps } from '../types';
+import type { RollerPlatformProps } from '../../model/types';
 import { sharedDrawing, verticalGradient } from './drawing';
 const drawRollers = sharedDrawing((g) => {
   g.roundRect(0, 0, 40, 40, 2.1)

@@ -1,18 +1,16 @@
 'use client';
 
-import dynamic from 'next/dynamic';
 import type { WarehouseMapChange } from '@/entities/warehouse';
 import type { WarehouseEditorProps } from './types';
-import type { WarehouseLayout } from './layoutModel';
-import { resolveDimension } from './utils';
+import {
+  type WarehouseLayout,
+  GridCanvas,
+  resolveDimension,
+} from '@/entities/warehouse-editor';
+
 import { WarehouseObjectsSidebar } from './palette/WarehouseObjectsSidebar';
 import { useScenePlacement } from './useScenePlacement';
 import { ObjectContextMenu } from './ObjectContextMenu';
-
-const GridCanvas = dynamic(
-  () => import('./GridCanvas').then((module) => module.GridCanvas),
-  { ssr: false },
-);
 
 export function WarehouseEditor({
   columns: requestedColumns,

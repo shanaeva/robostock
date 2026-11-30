@@ -5,9 +5,13 @@ import type {
   MapObjectType,
   WarehouseMapChange,
 } from '@/entities/warehouse';
-import type { LayoutChange } from './layout';
-import { fixtureElements, type WarehouseLayout } from './layoutModel';
-import type { ElementKind, SceneObject } from './types';
+import {
+  type LayoutChange,
+  fixtureElements,
+  type WarehouseLayout,
+  type ElementKind,
+  type SceneObject,
+} from '@/entities/warehouse-editor';
 
 const objectTypes: Record<ElementKind, MapObjectType> = {
   rack: 'obstacle',

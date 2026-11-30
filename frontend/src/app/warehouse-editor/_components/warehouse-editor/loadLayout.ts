@@ -4,7 +4,7 @@ import {
   neighboringStations,
   type Fixture,
   type WarehouseLayout,
-} from './layoutModel';
+} from '@/entities/warehouse-editor';
 
 export function loadLayout(warehouse: WarehouseDetails): WarehouseLayout {
   const layout = new Map<string, Fixture>();
