@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import type { WarehouseEditorProps } from './types';
+import type { WarehouseLayout } from './layoutModel';
 import { resolveDimension } from './utils';
 import { WarehouseObjectsSidebar } from './palette/WarehouseObjectsSidebar';
 import { useScenePlacement } from './useScenePlacement';
@@ -15,7 +16,8 @@ const GridCanvas = dynamic(
 export function WarehouseEditor({
   columns: requestedColumns,
   rows: requestedRows,
-}: WarehouseEditorProps) {
+  initialLayout,
+}: WarehouseEditorProps & { initialLayout: WarehouseLayout }) {
   const columns = resolveDimension(requestedColumns);
   const rows = resolveDimension(requestedRows);
   const {
@@ -28,7 +30,7 @@ export function WarehouseEditor({
     tool,
     contextMenu,
     canDelete,
-  } = useScenePlacement({ columns, rows });
+  } = useScenePlacement({ columns, rows }, initialLayout);
 
   return (
     <div className="flex min-h-0 flex-1">

@@ -15,7 +15,7 @@ import type {
   HitTest,
   PlacementDrag,
   SceneDrop,
-  SceneElementProps,
+  SceneObject,
 } from './types';
 import { createSceneElement, sameCell } from './utils';
 
@@ -99,7 +99,7 @@ export function useScenePointer({
 
   function start(
     event: PointerEvent,
-    element: SceneElementProps,
+    element: SceneObject,
     originKey: string | null,
     rotateOnRelease = false,
   ) {
@@ -172,7 +172,16 @@ export function useScenePointer({
     pointerHandlers: {
       startFromPalette(event: PointerEvent, kind: ElementKind) {
         if (canStart(event)) {
-          start(event, createSceneElement(kind, { column: 0, row: 0 }), null);
+          start(
+            event,
+            {
+              ...createSceneElement(kind, { column: 0, row: 0 }),
+              id: crypto.randomUUID(),
+              ...(kind === 'robot' && { name: 'Робот' }),
+              ...(kind === 'charger' && { name: 'Станция' }),
+            },
+            null,
+          );
         }
       },
       startFromGrid(event: PointerEvent) {

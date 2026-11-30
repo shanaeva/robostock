@@ -1,4 +1,6 @@
 export { createWarehouseHttpApi } from './api/http-api';
+export { getWarehouseDetails } from './api/details';
+export type { WarehouseDetails } from './model/api-contract';
 export {
   WarehouseApiError,
   getWarehouseErrorMessage,

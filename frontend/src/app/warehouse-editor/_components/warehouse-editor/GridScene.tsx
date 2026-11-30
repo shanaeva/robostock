@@ -43,7 +43,7 @@ export function GridScene({
       ) {
         elements.push(
           <SceneElement
-            key={key}
+            key={item.id}
             element={stationPreviews?.get(key) ?? item}
           />,
         );

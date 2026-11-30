@@ -23,12 +23,14 @@ export type FloorElement = GridCell & {
   quarterTurns?: number;
 };
 export type PaletteElement = { id: ElementKind; label: string };
+export type ObjectIdentity = { id: string; name?: string };
 export type SceneElementProps =
   | (RobotProps & { kind: 'robot' })
   | (ChargingStationProps & { kind: 'charger' })
   | FloorElement;
+export type SceneObject = SceneElementProps & ObjectIdentity;
 export type PlacementDrag = {
-  element: SceneElementProps;
+  element: SceneObject;
   originKey: string | null;
 };
 export type SceneDrop = PlacementDrag & { rotateOnRelease: boolean };
@@ -45,7 +47,7 @@ export type ScenePreview = {
 export type HitTest = (clientX: number, clientY: number) => GridCell | null;
 export type SceneProps = GridSize & {
   hitTestRef: RefObject<HitTest | null>;
-  objects: ReadonlyMap<string, SceneElementProps>;
+  objects: ReadonlyMap<string, SceneObject>;
   preview: ScenePreview | null;
 };
 export type PaletteDragHandlers = {

@@ -59,7 +59,7 @@ export function LoginForm({
         Пароль
         <input
           type="password"
-          autoComplete="new-password"
+          autoComplete="current-password"
           className="border rounded px-3 py-2 text-base dark:bg-zinc-900 dark:border-zinc-700"
           {...register('password', { required: true })}
         />

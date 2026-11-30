@@ -35,8 +35,11 @@ type PlanLayoutChange = (
   objects: SceneObjects,
 ) => LayoutChange | null;
 
-export function useScenePlacement({ columns, rows }: GridSize) {
-  const [layout, setLayout] = useState<WarehouseLayout>(() => new Map());
+export function useScenePlacement(
+  { columns, rows }: GridSize,
+  initialLayout: WarehouseLayout,
+) {
+  const [layout, setLayout] = useState<WarehouseLayout>(() => initialLayout);
   const [tool, setTool] = useState<EditorTool>('move');
   const [rotationBlocked, setRotationBlocked] = useState(false);
   const [contextMenu, setContextMenu] = useState<ContextMenuTarget | null>(

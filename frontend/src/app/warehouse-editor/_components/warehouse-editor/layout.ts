@@ -3,7 +3,7 @@ import type {
   GridSide,
   GridSize,
   PlacementDrag,
-  SceneElementProps,
+  SceneObject,
   ScenePreview,
 } from './types';
 import {
@@ -34,7 +34,7 @@ type PlacementPlan = Pick<
 function planRobotPlacement(
   layout: WarehouseLayout,
   grid: GridSize,
-  robot: SceneElementProps & { kind: 'robot' },
+  robot: SceneObject & { kind: 'robot' },
   originKey: string | null,
   target: GridCell,
 ): PlacementPlan | null {
@@ -71,7 +71,11 @@ function planRobotPlacement(
     }
   }
 
-  robots[destination.side] = { state: robot.state };
+  robots[destination.side] = {
+    id: robot.id,
+    name: robot.name,
+    state: robot.state,
+  };
 
   return {
     elements: [
@@ -117,8 +121,20 @@ export function planPlacement(
 
   const fixture: Fixture =
     element.kind === 'charger'
-      ? { ...target, kind: 'charger', robots: {} }
-      : { ...target, kind: element.kind };
+      ? {
+          ...target,
+          id: element.id,
+          name: element.name,
+          kind: 'charger',
+          facing: element.facing ?? 'south',
+          robots: {},
+        }
+      : {
+          ...target,
+          id: element.id,
+          kind: element.kind,
+          quarterTurns: element.quarterTurns ?? 0,
+        };
   const next = source
     ? { ...source, column: target.column, row: target.row }
     : fixture;

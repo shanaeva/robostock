@@ -4,7 +4,8 @@ import type {
   GridSide,
   GridSize,
   RobotState,
-  SceneElementProps,
+  SceneObject,
+  ObjectIdentity,
 } from './types';
 
 export const SIDES: readonly GridSide[] = ['north', 'east', 'south', 'west'];
@@ -27,15 +28,16 @@ export const CLOCKWISE_SIDE: Record<GridSide, GridSide> = {
   west: 'north',
 };
 
-type RobotAssignment = { state: RobotState };
-export type ChargingStation = GridCell & {
-  kind: 'charger';
-  robots: Partial<Record<GridSide, RobotAssignment>>;
-  facing?: GridSide;
-};
-export type Fixture = ChargingStation | FloorElement;
+type RobotAssignment = ObjectIdentity & { state: RobotState };
+export type ChargingStation = GridCell &
+  ObjectIdentity & {
+    kind: 'charger';
+    robots: Partial<Record<GridSide, RobotAssignment>>;
+    facing?: GridSide;
+  };
+export type Fixture = ChargingStation | (FloorElement & ObjectIdentity);
 export type WarehouseLayout = ReadonlyMap<string, Fixture>;
-export type SceneObjects = ReadonlyMap<string, SceneElementProps>;
+export type SceneObjects = ReadonlyMap<string, SceneObject>;
 
 export function cellKey({ column, row }: GridCell) {
   return `${column},${row}`;
@@ -55,12 +57,16 @@ export function adjacentCell(cell: GridCell, side: GridSide): GridCell {
 }
 
 export function stationElement({
+  id,
+  name,
   column,
   row,
   robots,
   facing,
-}: ChargingStation): SceneElementProps {
+}: ChargingStation): SceneObject {
   return {
+    id,
+    name,
     kind: 'charger',
     column,
     row,
@@ -69,7 +75,7 @@ export function stationElement({
   };
 }
 
-export function fixtureElements(fixture: Fixture): SceneElementProps[] {
+export function fixtureElements(fixture: Fixture): SceneObject[] {
   if (fixture.kind !== 'charger') {
     return [fixture];
   }
@@ -81,6 +87,8 @@ export function fixtureElements(fixture: Fixture): SceneElementProps[] {
     if (robot) {
       elements.push({
         ...adjacentCell(fixture, side),
+        id: robot.id,
+        name: robot.name,
         kind: 'robot',
         state: robot.state,
         contactSide: OPPOSITE_SIDE[side],
@@ -92,7 +100,7 @@ export function fixtureElements(fixture: Fixture): SceneElementProps[] {
 }
 
 export function getSceneObjects(layout: WarehouseLayout): SceneObjects {
-  const objects = new Map<string, SceneElementProps>();
+  const objects = new Map<string, SceneObject>();
 
   for (const fixture of layout.values()) {
     for (const element of fixtureElements(fixture)) {
