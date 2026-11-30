@@ -1,4 +1,6 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import type { WarehouseMapChange } from '@/entities/warehouse';
+import { mapCommandsForChange } from './mapCommands';
 import { ROTATE_ICON_PATH } from './constants';
 import {
   applyLayoutChange,
@@ -38,8 +40,10 @@ type PlanLayoutChange = (
 export function useScenePlacement(
   { columns, rows }: GridSize,
   initialLayout: WarehouseLayout,
+  onCommit: (commands: WarehouseMapChange[]) => void,
 ) {
   const [layout, setLayout] = useState<WarehouseLayout>(() => initialLayout);
+  const layoutRef = useRef(initialLayout);
   const [tool, setTool] = useState<EditorTool>('move');
   const [rotationBlocked, setRotationBlocked] = useState(false);
   const [contextMenu, setContextMenu] = useState<ContextMenuTarget | null>(
@@ -51,20 +55,20 @@ export function useScenePlacement(
 
   const closeContextMenu = useCallback(() => setContextMenu(null), []);
 
-  function commit(
-    planChange: PlanLayoutChange,
-    change = planChange(layout, objects),
-  ) {
-    setLayout((previous) =>
-      applyLayoutChange(
-        previous,
-        previous === layout
-          ? change
-          : planChange(previous, getSceneObjects(previous)),
-      ),
-    );
+  function commit(planChange: PlanLayoutChange) {
+    const previous = layoutRef.current;
+    const change = planChange(previous, getSceneObjects(previous));
 
-    return change !== null;
+    if (!change) {
+      return false;
+    }
+    const next = applyLayoutChange(previous, change);
+    // Side effects belong to the event handler, never a React state updater.
+    onCommit(mapCommandsForChange(previous, change));
+    layoutRef.current = next;
+    setLayout(next);
+
+    return true;
   }
 
   function drop(drag: SceneDrop, cell: GridCell) {
@@ -127,10 +131,8 @@ export function useScenePlacement(
         return;
       }
 
-      commit(
-        (current, occupied) =>
-          planObjectRemoval(current, occupied, contextMenu.key),
-        deletion,
+      commit((current, occupied) =>
+        planObjectRemoval(current, occupied, contextMenu.key),
       );
       closeContextMenu();
     },

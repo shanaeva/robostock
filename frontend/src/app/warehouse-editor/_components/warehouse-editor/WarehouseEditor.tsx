@@ -1,6 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
+import type { WarehouseMapChange } from '@/entities/warehouse';
 import type { WarehouseEditorProps } from './types';
 import type { WarehouseLayout } from './layoutModel';
 import { resolveDimension } from './utils';
@@ -17,7 +18,11 @@ export function WarehouseEditor({
   columns: requestedColumns,
   rows: requestedRows,
   initialLayout,
-}: WarehouseEditorProps & { initialLayout: WarehouseLayout }) {
+  onCommit,
+}: WarehouseEditorProps & {
+  initialLayout: WarehouseLayout;
+  onCommit: (commands: WarehouseMapChange[]) => void;
+}) {
   const columns = resolveDimension(requestedColumns);
   const rows = resolveDimension(requestedRows);
   const {
@@ -30,7 +35,7 @@ export function WarehouseEditor({
     tool,
     contextMenu,
     canDelete,
-  } = useScenePlacement({ columns, rows }, initialLayout);
+  } = useScenePlacement({ columns, rows }, initialLayout, onCommit);
 
   return (
     <div className="flex min-h-0 flex-1">

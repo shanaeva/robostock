@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { ToastContainer } from 'react-toastify';
 import { useQuery } from '@tanstack/react-query';
 import {
   getWarehouseDetails,
@@ -9,12 +10,25 @@ import {
 } from '@/entities/warehouse';
 import { WarehouseEditor } from './warehouse-editor/WarehouseEditor';
 import { loadLayout } from './warehouse-editor/loadLayout';
+import { useMapSaving, MAP_SAVE_ERROR } from './warehouse-editor/useMapSaving';
 
 function editorSnapshot(warehouse: WarehouseDetails) {
   return { warehouse, layout: loadLayout(warehouse) };
 }
 
 export function WarehouseEditorRoute({ warehouseId }: { warehouseId: string }) {
+  return <WarehouseEditorSession key={warehouseId} warehouseId={warehouseId} />;
+}
+
+function WarehouseEditorSession({ warehouseId }: { warehouseId: string }) {
+  const saving = useMapSaving(warehouseId);
+  let saveMessage = 'Все изменения сохранены';
+
+  if (saving.state.status === 'paused') {
+    saveMessage = MAP_SAVE_ERROR;
+  } else if (saving.state.pendingActions) {
+    saveMessage = `Сохраняем изменения… (${saving.state.pendingActions})`;
+  }
   const query = useQuery({
     queryKey: ['warehouses', 'details', warehouseId],
     queryFn: ({ signal }) => getWarehouseDetails(warehouseId, signal),
@@ -29,7 +43,15 @@ export function WarehouseEditorRoute({ warehouseId }: { warehouseId: string }) {
   return (
     <main lang="ru" className="flex h-dvh flex-col text-zinc-900">
       <header className="flex flex-wrap items-center gap-4 border-b border-zinc-200 px-6 py-4">
-        <Link href="/warehouses" className="text-sm text-blue-700 underline">
+        <Link
+          href="/warehouses"
+          className="text-sm text-blue-700 underline"
+          onNavigate={(event) => {
+            if (!saving.confirmLeave()) {
+              event.preventDefault();
+            }
+          }}
+        >
           Мои склады
         </Link>
         <h1 className="text-xl font-semibold">
@@ -60,13 +82,14 @@ export function WarehouseEditorRoute({ warehouseId }: { warehouseId: string }) {
             role="status"
             className="border-b bg-amber-50 px-6 py-2 text-sm text-amber-900"
           >
-            Изменения пока остаются в этой вкладке и не сохраняются на сервер.
+            {saveMessage}
           </p>
           <WarehouseEditor
             key={warehouseId}
             columns={query.data.warehouse.width}
             rows={query.data.warehouse.height}
             initialLayout={query.data.layout}
+            onCommit={saving.enqueue}
           />
         </>
       )}
@@ -75,6 +98,7 @@ export function WarehouseEditorRoute({ warehouseId }: { warehouseId: string }) {
           Загружаем карту склада…
         </p>
       )}
+      <ToastContainer position="bottom-right" />
     </main>
   );
 }
