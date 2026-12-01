@@ -1,11 +1,11 @@
-## Запуск
+# Frontend
 
-### Требования
+## Требования
 
-- Node.js
-- pnpm
+- Node.js 24.21+ (ветка 24 LTS, версия в `.nvmrc`)
+- pnpm 12.18.0 (`npm install --global pnpm@12.18.0`)
 
-### Установка
+## Установка
 
 Установите зависимости из корня репозитория:
 
@@ -13,7 +13,7 @@
 pnpm install --frozen-lockfile
 ```
 
-### Окружение
+## Окружение
 
 Создайте `frontend/.env.local` из примера:
 
@@ -24,7 +24,7 @@ cp -n frontend/.env.example frontend/.env.local
 `NEXT_PUBLIC_API_BASE_URL` должен указывать на бэкенд (по умолчанию порт 3001,
 см. `backend/.env.example`). Сервер разработки фронтенда работает на порту 3000.
 
-### Разработка
+## Запуск
 
 Запустите фронтенд из корня репозитория:
 
@@ -34,10 +34,40 @@ pnpm --filter frontend dev
 
 Откройте [http://localhost:3000](http://localhost:3000).
 
-Страница автоматически обновляется при изменении файлов в `src/`.
+Страница автоматически обновляется при изменении файлов в `src/`. Из `frontend/`
+доступно сокращение `pnpm fe`.
 
 Структура экрана складов и режимы работы с данными описаны в
 [`src/_pages/warehouses/README.md`](src/_pages/warehouses/README.md).
+
+## Проверки
+
+Все команды выполняются из корня репозитория:
+
+```bash
+pnpm --filter frontend test
+pnpm exec prettier --check frontend/src frontend/README.md frontend/vitest.config.mjs
+pnpm --filter frontend fsd:check
+pnpm --filter frontend lint
+pnpm --filter frontend exec next typegen
+pnpm --filter frontend exec tsc --noEmit --incremental false
+pnpm --filter frontend build
+```
+
+Тесты фронтенда запускаются через собственную команду `test`, как и в CI.
+Конфигурация `vitest.config.mjs` поддерживает тот же псевдоним `@/`, что и TypeScript.
+Перед сборкой остановите сервер разработки фронтенда.
+
+Steiger проверяет архитектуру FSD с рекомендуемыми правилами, включая ограничения
+импортов и публичные API. FSD-проверка также выполняется перед коммитом и в CI.
+
+В версии плагина 0.8.2 правило `fsd/typo-in-layer-name` ошибочно считает `_pages`
+опечаткой. Оно отключено только для `src/_pages/**`; остальные правила для этого
+слоя остаются включёнными.
+
+`fsd/insignificant-slice` временно отключено на этапе разработки срезов.
+Ограничения импортов и публичных API остаются ошибками. Каталог `src/app/**`
+исключён из проверки Steiger, поэтому тонкость маршрутов проверяем на ревью.
 
 ## Структура проекта
 
@@ -96,32 +126,3 @@ export { HomePage as default } from '@/_pages/home';
 слой из нижнего или один срез из другого на том же слое. Внутри среза используем
 относительные импорты. В `shared` размещаем общий код без логики конкретного
 предметного сценария.
-
-## Проверки
-
-Все команды выполняются из корня репозитория:
-
-```bash
-pnpm --filter frontend test
-pnpm exec prettier --check frontend/src frontend/README.md frontend/vitest.config.mjs
-pnpm --filter frontend fsd:check
-pnpm --filter frontend lint
-pnpm --filter frontend exec next typegen
-pnpm --filter frontend exec tsc --noEmit --incremental false
-pnpm --filter frontend build
-```
-
-Тесты фронтенда запускаются через собственную команду `test`, как и в CI.
-Конфигурация `vitest.config.mjs` поддерживает тот же псевдоним `@/`, что и TypeScript.
-Перед сборкой остановите сервер разработки фронтенда.
-
-Steiger проверяет архитектуру FSD с рекомендуемыми правилами, включая ограничения
-импортов и публичные API. FSD-проверка также выполняется перед коммитом и в CI.
-
-В версии плагина 0.8.2 правило `fsd/typo-in-layer-name` ошибочно считает `_pages`
-опечаткой. Оно отключено только для `src/_pages/**`; остальные правила для этого
-слоя остаются включёнными.
-
-`fsd/insignificant-slice` временно отключено на этапе разработки срезов.
-Ограничения импортов и публичных API остаются ошибками. Каталог `src/app/**`
-исключён из проверки Steiger, поэтому тонкость маршрутов проверяем на ревью.
