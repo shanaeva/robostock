@@ -135,3 +135,29 @@ Steiger проверяет архитектуру FSD с рекомендуем�
 pnpm --filter frontend storybook        # http://localhost:6006
 pnpm --filter frontend build-storybook  # frontend/build/storybook
 ```
+
+### Тесты компонентов и доступности
+
+```sh
+pnpm --filter frontend exec playwright install chromium --only-shell
+pnpm --filter frontend test:storybook
+pnpm --filter frontend test:storybook:coverage
+```
+
+Vitest запускает истории в Chromium. Функции `play` проверяют взаимодействия,
+а axe проверяет доступность и завершает тест ошибкой при нарушениях.
+В интерфейсе Storybook результаты доступны в панелях **Interactions** и
+**Accessibility**. HTML-отчёт о покрытии компонентов находится в
+`frontend/coverage/storybook/index.html`.
+
+### Публикация и визуальные тесты
+
+CI проверяет истории для PR в `main` и после слияния и сохраняет сборку и отчёт как артефакты
+`storybook` и `storybook-coverage`. Чтобы CI также публиковал превью и запускал
+визуальные тесты, подключите репозиторий к проекту Chromatic и добавьте
+`CHROMATIC_PROJECT_TOKEN` в секреты GitHub Actions. Ссылка на опубликованное
+превью появится в сводке запуска CI. Первую эталонную сборку и
+ожидаемые изменения проверяет команда в Chromatic.
+
+Для ручного запуска визуальных тестов откройте вкладку **Visual Tests** в
+локальном Storybook, войдите в Chromatic и выберите тот же проект.

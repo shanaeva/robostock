@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { Plus } from 'lucide-react';
-import { fn } from 'storybook/test';
+import { expect, fn } from 'storybook/test';
 import { Button } from './button';
 
 const meta = {
@@ -20,7 +20,12 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Default: Story = {};
+export const Default: Story = {
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Сохранить' }));
+    await expect(args.onClick).toHaveBeenCalledTimes(1);
+  },
+};
 export const Outline: Story = {
   args: { variant: 'outline', children: 'Отмена' },
 };
@@ -34,7 +39,16 @@ export const Destructive: Story = {
   args: { variant: 'destructive', children: 'Удалить склад' },
 };
 export const Small: Story = { args: { size: 'sm' } };
-export const Disabled: Story = { args: { disabled: true } };
+export const Disabled: Story = {
+  args: { disabled: true },
+  play: async ({ args, canvas, userEvent }) => {
+    const button = canvas.getByRole('button', { name: 'Сохранить' });
+    await expect(button).toBeDisabled();
+    await userEvent.tab();
+    await expect(button).not.toHaveFocus();
+    await expect(args.onClick).not.toHaveBeenCalled();
+  },
+};
 
 export const Icon: Story = {
   args: {

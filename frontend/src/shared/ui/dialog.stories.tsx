@@ -21,9 +21,12 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-function DialogExample(args: React.ComponentProps<typeof DialogContent>) {
+function DialogExample({
+  defaultOpen,
+  ...args
+}: React.ComponentProps<typeof DialogContent> & { defaultOpen?: boolean }) {
   return (
-    <Dialog>
+    <Dialog defaultOpen={defaultOpen}>
       <Trigger asChild>
         <Button>Удалить склад</Button>
       </Trigger>
@@ -68,7 +71,18 @@ export const Default: Story = {
   },
 };
 
+export const Open: Story = {
+  render: (args) => <DialogExample {...args} defaultOpen />,
+};
+
 export const CloseButtonDisabled: Story = {
   args: { closeDisabled: true },
-  render: Default.render,
+  render: (args) => <DialogExample {...args} defaultOpen />,
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body);
+    const dialog = await page.findByRole('dialog', { name: 'Удалить склад?' });
+    await expect(
+      within(dialog).getByRole('button', { name: 'Закрыть диалог' }),
+    ).toBeDisabled();
+  },
 };

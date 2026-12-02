@@ -1,6 +1,9 @@
 name: CI
 
 on:
+  push:
+    branches:
+      - main
   pull_request:
     branches:
       - main
@@ -17,6 +20,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
@@ -47,11 +52,65 @@ jobs:
       - name: Tests
         run: pnpm --filter frontend test
 
+      - name: Install Chromium
+        run: pnpm --filter frontend exec playwright install --with-deps --only-shell chromium
+
+      - name: Storybook component and accessibility tests
+        run: pnpm --filter frontend test:storybook:coverage
+
+      - name: Upload Storybook coverage
+        uses: actions/upload-artifact@v4
+        with:
+          name: storybook-coverage
+          path: frontend/coverage/storybook
+          if-no-files-found: error
+
+      - name: Build Storybook
+        run: pnpm --filter frontend build-storybook
+
+      - name: Upload Storybook build
+        uses: actions/upload-artifact@v4
+        with:
+          name: storybook
+          path: frontend/build/storybook
+          if-no-files-found: error
+
+      - name: Check Chromatic configuration
+        id: chromatic-config
+        env:
+          CHROMATIC_PROJECT_TOKEN: ${{ secrets.CHROMATIC_PROJECT_TOKEN }}
+        run: |
+          if [ -n "$CHROMATIC_PROJECT_TOKEN" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Set CHROMATIC_PROJECT_TOKEN to publish Storybook and run visual tests."
+          fi
+
+      - name: Publish Storybook and run visual tests
+        id: chromatic
+        if: steps.chromatic-config.outputs.enabled == 'true'
+        uses: chromaui/action@v1
+        with:
+          projectToken: ${{ secrets.CHROMATIC_PROJECT_TOKEN }}
+          storybookBuildDir: frontend/build/storybook
+
+      - name: Link Chromatic results
+        if: always() && steps.chromatic.outputs.buildUrl != ''
+        env:
+          STORYBOOK_URL: ${{ steps.chromatic.outputs.storybookUrl }}
+          VISUAL_TESTS_URL: ${{ steps.chromatic.outputs.buildUrl }}
+        run: |
+          printf '[Review visual tests](%s)\n' "$VISUAL_TESTS_URL" >> "$GITHUB_STEP_SUMMARY"
+          if [ -n "$STORYBOOK_URL" ]; then
+            printf '\n[Open published Storybook](%s)\n' "$STORYBOOK_URL" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: Build
         run: pnpm --filter frontend build
 
   backend:
     name: Backend checks
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
 
     env:
@@ -86,6 +145,7 @@ jobs:
 
   backend-tests:
     name: Backend tests
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
 
     services:

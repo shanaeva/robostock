@@ -5,8 +5,17 @@ import { mergeConfig } from 'vite';
 const config: StorybookConfig = {
   framework: '@storybook/nextjs-vite',
   stories: ['../src/shared/**/*.stories.tsx'],
-  addons: ['@storybook/addon-docs'],
-  viteFinal: (config) => mergeConfig(config, { plugins: [tailwindcss()] }),
+  addons: [
+    '@storybook/addon-docs',
+    '@storybook/addon-vitest',
+    '@storybook/addon-a11y',
+    '@chromatic-com/storybook',
+  ],
+  viteFinal: (config) =>
+    mergeConfig(config, {
+      plugins: [tailwindcss()],
+      server: { watch: { ignored: ['**/coverage/storybook/**'] } },
+    }),
 };
 
 export default config;

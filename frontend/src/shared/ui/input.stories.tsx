@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { type ComponentProps, useId } from 'react';
+import { expect } from 'storybook/test';
 import { Input } from './input';
 import { Label } from './label';
 
@@ -34,11 +35,23 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Default: Story = {};
+export const Default: Story = {
+  play: async ({ canvas, userEvent }) => {
+    const input = canvas.getByRole('textbox', { name: 'Название склада' });
+    await userEvent.type(input, 'Центральный');
+    await expect(input).toHaveValue('Центральный');
+    await userEvent.clear(input);
+  },
+};
 export const Filled: Story = { args: { defaultValue: 'Центральный' } };
 export const Disabled: Story = { args: { disabled: true } };
 
 export const Invalid: Story = {
   args: { 'aria-invalid': true },
   render: (args) => <InputExample {...args} error="Введите название склада" />,
+  play: async ({ canvas }) => {
+    const input = canvas.getByRole('textbox', { name: 'Название склада' });
+    await expect(input).toBeInvalid();
+    await expect(input).toHaveAccessibleDescription('Введите название склада');
+  },
 };
