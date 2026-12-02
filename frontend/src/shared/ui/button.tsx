@@ -1,24 +1,26 @@
-// Adapted from shadcn/ui (MIT), using the page's blue and slate palette.
+// Adapted from shadcn/ui (MIT).
 import * as React from 'react';
 import { Slot } from '@radix-ui/react-slot';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/shared/lib/utils';
 
 const buttonVariants = cva(
-  'inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
+  'inline-flex shrink-0 items-center justify-center gap-2 rounded-control text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
   {
     variants: {
       variant: {
-        default: 'bg-blue-600 text-white hover:bg-blue-700',
-        outline:
-          'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50',
-        ghost: 'text-slate-600 hover:bg-slate-100 hover:text-slate-950',
+        default:
+          'border border-primary-border bg-primary text-primary-foreground hover:bg-primary-hover',
+        outline: 'border border-border bg-card text-foreground hover:bg-muted',
+        ghost: 'text-muted-foreground hover:bg-muted hover:text-foreground',
+        danger:
+          'text-destructive hover:bg-destructive-muted hover:text-destructive-hover',
         destructive:
-          'bg-red-600 text-white hover:bg-red-700 focus-visible:ring-red-500',
+          'bg-destructive text-inverse-foreground hover:bg-destructive-hover focus-visible:ring-destructive',
       },
       size: {
-        default: 'h-10 px-4',
-        sm: 'h-9 px-3',
+        default: 'h-9 px-4',
+        sm: 'h-8 gap-1.5 px-3',
         icon: 'size-9',
       },
     },
@@ -40,7 +42,7 @@ export function Button({
   return (
     <Comp
       data-slot="button"
-      type={type}
+      type={asChild ? undefined : type}
       className={cn(buttonVariants({ variant, size, className }))}
       {...props}
     />
