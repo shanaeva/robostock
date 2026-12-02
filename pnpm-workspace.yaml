@@ -7,6 +7,12 @@ saveExact: true
 strictPeerDependencies: true
 enablePrePostScripts: true
 
+# Vitest re-exports this optional browser provider when it is resolvable.
+# Keep it out of the shared hoist so Node-only packages do not load DOM types.
+hoistPattern:
+  - '*'
+  - '!@vitest/browser-playwright'
+
 allowBuilds:
   '@prisma/engines': true
   '@scarf/scarf': false
