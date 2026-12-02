@@ -83,6 +83,13 @@ export class AuthRepository {
     });
   }
 
+  revokeOtherUserSessions(userId: string, keepSessionId: string) {
+    return this.prisma.session.updateMany({
+      where: { userId, revokedAt: null, id: { not: keepSessionId } },
+      data: { revokedAt: new Date() },
+    });
+  }
+
   findSessionWithUser(sessionId: string) {
     return this.prisma.session.findUnique({
       where: { id: sessionId },

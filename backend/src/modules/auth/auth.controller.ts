@@ -201,6 +201,7 @@ export class AuthController {
       request.auth?.user.id ?? '',
       currentPassword,
       newPassword,
+      request.auth?.sessionId ?? '',
     );
   }
 
@@ -211,9 +212,9 @@ export class AuthController {
     @Req() request: AuthenticatedRequest,
     @Body() body: unknown,
   ) {
-    const { code } = parseInput(confirmEmailChangeSchema, body);
+    const input = parseInput(confirmEmailChangeSchema, body);
 
-    return this.auth.confirmEmailChange(request.auth?.user.id ?? '', code);
+    return this.auth.confirmEmailChange(request.auth?.user.id ?? '', input);
   }
 
   @Post('forgot-password')

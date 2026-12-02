@@ -94,7 +94,7 @@ export function useUpdatePassword() {
 
 export function useConfirmEmailChange() {
   return useMutation({
-    mutationFn: (data: { code: string }) =>
+    mutationFn: (data: { code: string } | { password: string }) =>
       apiFetch<AuthResponse>('/auth/confirm-email', {
         method: 'POST',
         body: JSON.stringify(data),

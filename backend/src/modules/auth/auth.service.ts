@@ -430,7 +430,10 @@ export class AuthService {
     return { message: 'Код подтверждения отправлен на новый email.' };
   }
 
-  async confirmEmailChange(userId: string, code: string) {
+  async confirmEmailChange(
+    userId: string,
+    input: { code: string } | { password: string },
+  ) {
     const user = await this.repository.findUserById(userId);
 
     if (!user?.pendingEmail) {
@@ -438,6 +441,26 @@ export class AuthService {
         message: 'Нет ожидающего подтверждения email.',
         code: 'NO_PENDING_EMAIL',
       });
+    }
+
+    const { pendingEmail } = user;
+
+    if ('password' in input) {
+      const valid = await verifyPassword(input.password, user.passwordHash);
+
+      if (!valid) {
+        throw new BadRequestException({
+          message: 'Неверный пароль.',
+          code: 'INVALID_PASSWORD',
+        });
+      }
+
+      const updated = await this.repository.confirmEmailChange(
+        userId,
+        pendingEmail,
+      );
+
+      return { user: publicUser(updated) };
     }
 
     const record = await this.repository.findActiveEmailCode(
@@ -461,9 +484,9 @@ export class AuthService {
 
     const expected = codeDigest(
       this.codeSecret,
-      user.pendingEmail,
+      pendingEmail,
       'CHANGE_EMAIL',
-      code,
+      input.code,
     );
 
     if (expected !== record.digest) {
@@ -474,11 +497,21 @@ export class AuthService {
       });
     }
 
-    await this.repository.consumeEmailCode(record.id);
-    const updated = await this.repository.confirmEmailChange(
-      userId,
-      user.pendingEmail,
-    );
+    const updated = await this.repository.$transaction(async (tx) => {
+      await tx.emailCode.update({
+        where: { id: record.id },
+        data: { consumedAt: new Date() },
+      });
+
+      return tx.user.update({
+        where: { id: userId },
+        data: {
+          email: pendingEmail,
+          pendingEmail: null,
+          verifiedAt: new Date(),
+        },
+      });
+    });
 
     return { user: publicUser(updated) };
   }
@@ -487,6 +520,7 @@ export class AuthService {
     userId: string,
     currentPassword: string,
     newPassword: string,
+    currentSessionId: string,
   ) {
     const user = await this.repository.findUserById(userId);
 
@@ -505,8 +539,9 @@ export class AuthService {
 
     const hash = await hashPassword(newPassword);
     await this.repository.updatePasswordHash(userId, hash);
+    await this.repository.revokeOtherUserSessions(userId, currentSessionId);
 
-    return { message: 'Пароль изменён.' };
+    return { message: 'Пароль изменён. Другие сессии завершены.' };
   }
 
   private async parseClaims(token: string) {

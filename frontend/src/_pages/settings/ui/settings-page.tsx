@@ -8,6 +8,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useGetMe } from '@/entities/user';
 import {
   getErrorMessage,
+  useGetSettings,
   useUpdateName,
   useUpdateEmail,
   useUpdatePassword,
@@ -107,6 +108,8 @@ function UpdateEmailForm({
   pendingEmail?: string;
 }) {
   const queryClient = useQueryClient();
+  const { data: settings } = useGetSettings();
+  const emailEnabled = settings?.emailEnabled ?? true;
   const { mutate, isPending, error, isSuccess } = useUpdateEmail();
   const {
     mutate: confirm,
@@ -125,20 +128,51 @@ function UpdateEmailForm({
     handleSubmit: handleCode,
     formState: { errors: codeErrors },
   } = useForm<{ code: string }>();
+  const {
+    register: regPassword,
+    handleSubmit: handlePassword,
+    formState: { errors: passwordErrors },
+  } = useForm<{ password: string }>();
   const [savedTargetEmail, setSavedTargetEmail] = React.useState<string>(
     pendingEmail ?? '',
   );
+  const [resendCooldown, setResendCooldown] = React.useState(0);
 
-  const showCodeForm = (isSuccess || !!pendingEmail) && !confirmed;
+  React.useEffect(() => {
+    if (resendCooldown <= 0) {
+      return;
+    }
+    const id = window.setInterval(() => {
+      setResendCooldown((s) => s - 1);
+    }, 1000);
+
+    return () => window.clearInterval(id);
+  }, [resendCooldown]);
+
+  const showConfirmForm = (isSuccess || !!pendingEmail) && !confirmed;
   const targetEmail =
     savedTargetEmail || (isSuccess ? getValues('email') : pendingEmail);
 
   function onSubmit(data: { email: string }) {
     setSavedTargetEmail(data.email);
     mutate(data);
+    setResendCooldown(30);
   }
 
-  function onConfirm(data: { code: string }) {
+  function onResend() {
+    mutate({ email: savedTargetEmail });
+    setResendCooldown(30);
+  }
+
+  function onConfirmCode(data: { code: string }) {
+    confirm(data, {
+      onSuccess: (result) => {
+        queryClient.setQueryData(['me'], { user: result.user });
+      },
+    });
+  }
+
+  function onConfirmPassword(data: { password: string }) {
     confirm(data, {
       onSuccess: (result) => {
         queryClient.setQueryData(['me'], { user: result.user });
@@ -157,7 +191,9 @@ function UpdateEmailForm({
           <span className="font-normal text-slate-600">{currentEmail}</span>
         </p>
         <p className="text-sm text-slate-500">
-          После смены потребуется подтверждение нового адреса
+          {emailEnabled
+            ? 'После смены потребуется подтверждение нового адреса'
+            : 'После смены потребуется подтверждение текущего пароля'}
         </p>
       </div>
       {confirmed && (
@@ -165,8 +201,8 @@ function UpdateEmailForm({
           <SuccessNotice message={`Email изменён на ${targetEmail}.`} />
         </div>
       )}
-      {!confirmed && showCodeForm && (
-        <form onSubmit={handleCode(onConfirm)}>
+      {!confirmed && showConfirmForm && emailEnabled && (
+        <form onSubmit={handleCode(onConfirmCode)}>
           <div className="flex flex-col gap-3 px-6 py-5">
             <p className="text-sm text-slate-500">
               Код отправлен на{' '}
@@ -187,6 +223,51 @@ function UpdateEmailForm({
             <FieldError message={codeErrors.code?.message} />
             <FieldError message={getErrorMessage(confirmError)} />
           </div>
+          <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50/50 px-6 py-3.5">
+            <button
+              type="button"
+              disabled={isPending || resendCooldown > 0}
+              onClick={onResend}
+              className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:border-slate-400 hover:bg-slate-50 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-50 transition-colors"
+            >
+              {isPending ? 'Отправляем…' : 'Отправить повторно'}
+              {resendCooldown > 0 && (
+                <span className="text-xs tabular-nums text-slate-400">
+                  {resendCooldown}с
+                </span>
+              )}
+            </button>
+            <button
+              type="submit"
+              disabled={confirming}
+              className="inline-flex items-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50 transition-colors"
+            >
+              {confirming ? 'Проверяем…' : 'Подтвердить'}
+            </button>
+          </div>
+        </form>
+      )}
+      {!confirmed && showConfirmForm && !emailEnabled && (
+        <form onSubmit={handlePassword(onConfirmPassword)}>
+          <div className="flex flex-col gap-3 px-6 py-5">
+            <p className="text-sm text-slate-500">
+              Введите пароль для подтверждения смены email на{' '}
+              <strong className="text-slate-700">{targetEmail}</strong>.
+            </p>
+            <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700">
+              Пароль
+              <input
+                type="password"
+                autoComplete="current-password"
+                placeholder="••••••••"
+                autoFocus
+                className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-3 focus:ring-blue-500/15"
+                {...regPassword('password', { required: 'Введите пароль' })}
+              />
+            </label>
+            <FieldError message={passwordErrors.password?.message} />
+            <FieldError message={getErrorMessage(confirmError)} />
+          </div>
           <div className="flex justify-end border-t border-slate-200 bg-slate-50/50 px-6 py-3.5">
             <button
               type="submit"
@@ -198,7 +279,7 @@ function UpdateEmailForm({
           </div>
         </form>
       )}
-      {!confirmed && !showCodeForm && (
+      {!confirmed && !showConfirmForm && (
         <form onSubmit={handleSubmit(onSubmit)}>
           <div className="flex flex-col gap-3 px-6 py-5">
             <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700">

@@ -90,7 +90,10 @@ export const updatePasswordSchema = z
   })
   .strict();
 
-export const confirmEmailChangeSchema = z.object({ code }).strict();
+export const confirmEmailChangeSchema = z.union([
+  z.object({ code }).strict(),
+  z.object({ password: z.string().min(1).max(PASSWORD_MAX_LENGTH) }).strict(),
+]);
 
 export function parseInput<T>(schema: z.ZodType<T>, input: unknown): T {
   const result = schema.safeParse(input);
