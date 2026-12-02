@@ -125,3 +125,13 @@ Steiger проверяет архитектуру FSD с рекомендуем�
 `fsd/insignificant-slice` временно отключено на этапе разработки срезов.
 Ограничения импортов и публичных API остаются ошибками. Каталог `src/app/**`
 исключён из проверки Steiger, поэтому тонкость маршрутов проверяем на ревью.
+
+## Storybook
+
+Каталог компонентов `frontend/src/shared/ui` запускается отдельно от приложения.
+Команды выполняются из корня репозитория.
+
+```sh
+pnpm --filter frontend storybook        # http://localhost:6006
+pnpm --filter frontend build-storybook  # frontend/build/storybook
+```

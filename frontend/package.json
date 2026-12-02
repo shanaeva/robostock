@@ -10,7 +10,9 @@
     "lint": "eslint",
     "test": "vitest run",
     "test:watch": "vitest",
-    "fsd:check": "steiger ./src"
+    "fsd:check": "steiger ./src",
+    "storybook": "storybook dev -p 6006",
+    "build-storybook": "storybook build -o build/storybook"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.6",
@@ -29,8 +31,11 @@
   },
   "devDependencies": {
     "@feature-sliced/steiger-plugin": "^0.8.2",
+    "@storybook/addon-docs": "11.0.0",
+    "@storybook/nextjs-vite": "11.0.0",
     "@stylistic/eslint-plugin": "5.10.0",
     "@tailwindcss/turbopack": "4.3.3",
+    "@tailwindcss/vite": "4.3.3",
     "@testing-library/react": "16.3.3",
     "@types/node": "24.19.2",
     "@types/react": "^19",
@@ -40,8 +45,10 @@
     "jsdom": "31.0.1",
     "msw": "2.15.0",
     "steiger": "^0.10.0",
+    "storybook": "11.0.0",
     "tailwindcss": "4.3.3",
     "typescript": "^5",
+    "vite": "8.3.6",
     "vitest": "5.1.0"
   },
   "packageManager": "pnpm@12.18.0",

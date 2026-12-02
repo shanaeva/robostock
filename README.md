@@ -38,5 +38,5 @@ pnpm dc:d # остановить Docker-сервисы
 pnpm fe   # дев-сервер фронтенда
 ```
 
-Бэкенд: http://localhost:3001, фронтенд: http://localhost:3000.  
+Бэкенд: http://localhost:3001, фронтенд: http://localhost:3000.
 Mailpit (просмотр писем): http://localhost:8025.
