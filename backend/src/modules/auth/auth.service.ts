@@ -446,6 +446,13 @@ export class AuthService {
     const { pendingEmail } = user;
 
     if ('password' in input) {
+      if (this.emailEnabled) {
+        throw new BadRequestException({
+          message: 'Подтверждение паролем недоступно.',
+          code: 'INVALID_INPUT',
+        });
+      }
+
       const valid = await verifyPassword(input.password, user.passwordHash);
 
       if (!valid) {
@@ -461,6 +468,13 @@ export class AuthService {
       );
 
       return { user: publicUser(updated) };
+    }
+
+    if (!this.emailEnabled) {
+      throw new BadRequestException({
+        message: 'Подтверждение кодом недоступно.',
+        code: 'INVALID_INPUT',
+      });
     }
 
     const record = await this.repository.findActiveEmailCode(
