@@ -29,6 +29,7 @@ describe('UsersService', () => {
     role: UserRole.USER,
     passwordHash: 'scrypt$131072$8$1$abc$def',
     verifiedAt: null,
+    pendingEmail: null,
     createdAt: new Date('2026-11-10T09:00:00.000Z'),
   };
   const publicFields = {

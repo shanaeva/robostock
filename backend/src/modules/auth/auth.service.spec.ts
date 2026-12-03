@@ -44,6 +44,9 @@ function makeRepo() {
     findSessionWithUser: vi.fn(),
     findActiveEmailCode: vi.fn(),
     incrementCodeAttempts: vi.fn().mockResolvedValue(undefined),
+    findUserById: vi.fn(),
+    confirmEmailChange: vi.fn(),
+    revokeOtherUserSessions: vi.fn().mockResolvedValue(undefined),
     $transaction: vi
       .fn()
       .mockImplementation(async (fn: (tx: unknown) => Promise<unknown>) =>
@@ -56,13 +59,13 @@ function makeRepo() {
   };
 }
 
-function makeConfig() {
+function makeConfig(emailEnabled = 'true') {
   return {
     getOrThrow: vi.fn((key: string) => {
       const map: Record<string, string> = {
         JWT_SECRET: JWT_KEY,
         AUTH_CODE_SECRET: CODE_KEY,
-        AUTH_EMAIL_ENABLED: 'true',
+        AUTH_EMAIL_ENABLED: emailEnabled,
         CSRF_SECRET: 'test csrf key must be at least 32 chars',
         FRONTEND_ORIGIN: 'http://localhost:3000',
       };
@@ -103,6 +106,19 @@ describe('AuthService', () => {
   afterEach(async () => {
     await module.close();
   });
+
+  async function buildService(emailEnabled: string) {
+    const m = await Test.createTestingModule({
+      providers: [
+        AuthService,
+        { provide: AuthRepository, useValue: repo },
+        { provide: ConfigService, useValue: makeConfig(emailEnabled) },
+        { provide: MailService, useValue: mail },
+      ],
+    }).compile();
+
+    return m.get(AuthService);
+  }
 
   describe('register', () => {
     it('создаёт пользователя и отправляет код для нового email', async () => {
@@ -247,6 +263,93 @@ describe('AuthService', () => {
 
       expect(repo.upsertEmailCode).not.toHaveBeenCalled();
       expect(result.message).toBeTruthy();
+    });
+  });
+
+  describe('confirmEmailChange', () => {
+    const USER_WITH_PENDING = { ...USER, pendingEmail: 'new@example.com' };
+
+    it('выбрасывает 400, если нет pendingEmail', async () => {
+      repo.findUserById.mockResolvedValue(USER);
+
+      await expect(
+        service.confirmEmailChange(USER.id, { code: '123456' }),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('отклоняет подтверждение паролем, когда emailEnabled=true', async () => {
+      repo.findUserById.mockResolvedValue(USER_WITH_PENDING);
+      const { verifyPassword } = await import('./auth.crypto.js');
+
+      await expect(
+        service.confirmEmailChange(USER.id, { password: 'password123' }),
+      ).rejects.toThrow(BadRequestException);
+      expect(verifyPassword).not.toHaveBeenCalled();
+      expect(repo.confirmEmailChange).not.toHaveBeenCalled();
+    });
+
+    it('отклоняет подтверждение кодом, когда emailEnabled=false', async () => {
+      const noEmailService = await buildService('false');
+      repo.findUserById.mockResolvedValue(USER_WITH_PENDING);
+
+      await expect(
+        noEmailService.confirmEmailChange(USER.id, { code: '123456' }),
+      ).rejects.toThrow(BadRequestException);
+      expect(repo.findActiveEmailCode).not.toHaveBeenCalled();
+    });
+
+    it('выбрасывает 400 при неверном пароле (emailEnabled=false)', async () => {
+      const noEmailService = await buildService('false');
+      repo.findUserById.mockResolvedValue(USER_WITH_PENDING);
+      const { verifyPassword } = await import('./auth.crypto.js');
+      vi.mocked(verifyPassword).mockResolvedValueOnce(false);
+
+      await expect(
+        noEmailService.confirmEmailChange(USER.id, { password: 'wrong' }),
+      ).rejects.toThrow(BadRequestException);
+      expect(repo.confirmEmailChange).not.toHaveBeenCalled();
+    });
+
+    it('подтверждает смену email паролем (emailEnabled=false)', async () => {
+      const noEmailService = await buildService('false');
+      repo.findUserById.mockResolvedValue(USER_WITH_PENDING);
+      repo.confirmEmailChange.mockResolvedValue({
+        ...USER_WITH_PENDING,
+        email: 'new@example.com',
+        pendingEmail: null,
+      });
+
+      const result = await noEmailService.confirmEmailChange(USER.id, {
+        password: 'password123',
+      });
+
+      expect(repo.confirmEmailChange).toHaveBeenCalledWith(
+        USER.id,
+        'new@example.com',
+      );
+      expect(result.user.email).toBe('new@example.com');
+    });
+
+    it('подтверждает смену email верным кодом (emailEnabled=true)', async () => {
+      const { codeDigest } = await import('./auth.crypto.js');
+      const code = '123456';
+      const digest = codeDigest(
+        CODE_KEY,
+        'new@example.com',
+        'CHANGE_EMAIL',
+        code,
+      );
+      repo.findUserById.mockResolvedValue(USER_WITH_PENDING);
+      repo.findActiveEmailCode.mockResolvedValue({
+        id: 'code-id',
+        digest,
+        attempts: 0,
+      });
+
+      const result = await service.confirmEmailChange(USER.id, { code });
+
+      expect(repo.$transaction).toHaveBeenCalledOnce();
+      expect(result.user).toBeTruthy();
     });
   });
 

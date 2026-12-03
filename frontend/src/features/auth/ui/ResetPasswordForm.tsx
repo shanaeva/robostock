@@ -27,9 +27,11 @@ export function ResetPasswordForm({ email }: { email: string }) {
 
   if (isSuccess) {
     return (
-      <div className="flex flex-col gap-4 w-full max-w-sm">
-        <h1 className="text-2xl font-semibold">Пароль изменён</h1>
-        <p className="text-zinc-600 dark:text-zinc-400">
+      <div className="flex flex-col gap-4">
+        <h1 className="text-2xl font-semibold text-slate-900">
+          Пароль изменён
+        </h1>
+        <p className="text-sm text-slate-500">
           Все сессии завершены. Войдите с новым паролем.
         </p>
         <button
@@ -37,7 +39,7 @@ export function ResetPasswordForm({ email }: { email: string }) {
           onClick={() =>
             router.push(`/auth/login?email=${encodeURIComponent(email)}`)
           }
-          className="bg-black text-white rounded px-4 py-2 font-medium hover:bg-zinc-800 dark:bg-white dark:text-black dark:hover:bg-zinc-200"
+          className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 transition-colors"
         >
           Войти
         </button>
@@ -50,25 +52,25 @@ export function ResetPasswordForm({ email }: { email: string }) {
       onSubmit={handleSubmit((data) =>
         reset({ email, code: data.code, newPassword: data.newPassword }),
       )}
-      className="flex flex-col gap-4 w-full max-w-sm"
+      className="flex flex-col gap-5"
     >
-      <h1 className="text-2xl font-semibold">Новый пароль</h1>
-      <p className="text-sm text-zinc-600 dark:text-zinc-400">
-        Введите код из письма и придумайте новый пароль.
-      </p>
+      <div className="flex flex-col gap-1">
+        <h1 className="text-2xl font-semibold text-slate-900">Новый пароль</h1>
+        <p className="text-sm text-slate-500">
+          Введите код из письма и придумайте новый пароль.
+        </p>
+      </div>
 
-      {errorMessage && (
-        <p className="text-sm text-red-600 dark:text-red-400">{errorMessage}</p>
-      )}
+      {errorMessage && <p className="text-sm text-red-600">{errorMessage}</p>}
 
-      <label className="flex flex-col gap-1 text-sm">
+      <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700">
         Код из письма
         <input
           type="text"
           inputMode="numeric"
           autoComplete="one-time-code"
           autoFocus
-          className="border rounded px-3 py-2 text-base tracking-widest dark:bg-zinc-900 dark:border-zinc-700"
+          className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-3 focus:ring-blue-500/15 tracking-widest"
           {...register('code', {
             required: 'Введите код',
             minLength: { value: 6, message: 'Код — 6 цифр' },
@@ -76,18 +78,16 @@ export function ResetPasswordForm({ email }: { email: string }) {
           })}
         />
         {errors.code && (
-          <span className="text-xs text-red-600 dark:text-red-400">
-            {errors.code.message}
-          </span>
+          <span className="text-xs text-red-600">{errors.code.message}</span>
         )}
       </label>
 
-      <label className="flex flex-col gap-1 text-sm">
+      <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700">
         Новый пароль
         <input
           type="password"
           autoComplete="new-password"
-          className="border rounded px-3 py-2 text-base dark:bg-zinc-900 dark:border-zinc-700"
+          className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-3 focus:ring-blue-500/15"
           {...register('newPassword', {
             required: 'Введите пароль',
             minLength: { value: 8, message: 'Пароль от 8 до 128 символов' },
@@ -95,18 +95,18 @@ export function ResetPasswordForm({ email }: { email: string }) {
           })}
         />
         {errors.newPassword && (
-          <span className="text-xs text-red-600 dark:text-red-400">
+          <span className="text-xs text-red-600">
             {errors.newPassword.message}
           </span>
         )}
       </label>
 
-      <label className="flex flex-col gap-1 text-sm">
+      <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700">
         Повторите пароль
         <input
           type="password"
           autoComplete="new-password"
-          className="border rounded px-3 py-2 text-base dark:bg-zinc-900 dark:border-zinc-700"
+          className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-3 focus:ring-blue-500/15"
           {...register('confirmPassword', {
             required: 'Повторите пароль',
             validate: (v) =>
@@ -114,7 +114,7 @@ export function ResetPasswordForm({ email }: { email: string }) {
           })}
         />
         {errors.confirmPassword && (
-          <span className="text-xs text-red-600 dark:text-red-400">
+          <span className="text-xs text-red-600">
             {errors.confirmPassword.message}
           </span>
         )}
@@ -123,15 +123,15 @@ export function ResetPasswordForm({ email }: { email: string }) {
       <button
         type="submit"
         disabled={isPending}
-        className="bg-black text-white rounded px-4 py-2 font-medium hover:bg-zinc-800 disabled:opacity-50 dark:bg-white dark:text-black dark:hover:bg-zinc-200"
+        className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50 transition-colors"
       >
-        {isPending ? 'Сохраняем...' : 'Сохранить пароль'}
+        {isPending ? 'Сохраняем…' : 'Сохранить пароль'}
       </button>
 
-      <p className="text-sm text-center text-zinc-500">
+      <p className="text-sm text-center text-slate-500">
         <Link
           href={`/auth/forgot-password?email=${encodeURIComponent(email)}`}
-          className="text-black dark:text-white underline"
+          className="font-medium text-blue-600 hover:underline"
         >
           Запросить новый код
         </Link>

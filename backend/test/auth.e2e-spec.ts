@@ -345,6 +345,186 @@ describe('Auth API with PostgreSQL', () => {
     });
   });
 
+  describe('PATCH /auth/name', () => {
+    it('меняет имя пользователя', async () => {
+      await register();
+      await verifyAndSetPassword();
+      const loginRes = await login();
+      const cookies = (
+        loginRes.headers['set-cookie'] as unknown as string[]
+      ).join('; ');
+      const { cookie: csrfCookie, token } = await getCsrf();
+
+      const res = await request(server)
+        .patch('/auth/name')
+        .set('Cookie', `${cookies}; ${csrfCookie.split(';')[0] ?? ''}`)
+        .set('X-CSRF-Token', token)
+        .send({ name: 'New Name' });
+
+      expect(res.status).toBe(200);
+      expect((res.body as { user: { name: string } }).user.name).toBe(
+        'New Name',
+      );
+    });
+
+    it('возвращает 401 без авторизации', async () => {
+      const { cookie, token } = await getCsrf();
+      const res = await request(server)
+        .patch('/auth/name')
+        .set('Cookie', cookie)
+        .set('X-CSRF-Token', token)
+        .send({ name: 'New Name' });
+      expect(res.status).toBe(401);
+    });
+  });
+
+  describe('PATCH /auth/email + POST /auth/confirm-email (emailEnabled=false)', () => {
+    it('устанавливает pendingEmail и подтверждает через пароль', async () => {
+      await register();
+      await verifyAndSetPassword();
+      const loginRes = await login();
+      const cookies = (
+        loginRes.headers['set-cookie'] as unknown as string[]
+      ).join('; ');
+      const { cookie: csrf1, token: t1 } = await getCsrf();
+
+      const emailRes = await request(server)
+        .patch('/auth/email')
+        .set('Cookie', `${cookies}; ${csrf1.split(';')[0] ?? ''}`)
+        .set('X-CSRF-Token', t1)
+        .send({ email: 'new@example.com' });
+
+      expect(emailRes.status).toBe(200);
+
+      const user = await prisma.user.findFirst({
+        where: { email: REGISTER_INPUT.email },
+      });
+      expect(user?.pendingEmail).toBe('new@example.com');
+
+      const { cookie: csrf2, token: t2 } = await getCsrf();
+      const confirmRes = await request(server)
+        .post('/auth/confirm-email')
+        .set('Cookie', `${cookies}; ${csrf2.split(';')[0] ?? ''}`)
+        .set('X-CSRF-Token', t2)
+        .send({ password: PASSWORD });
+
+      expect(confirmRes.status).toBe(200);
+      expect((confirmRes.body as { user: { email: string } }).user.email).toBe(
+        'new@example.com',
+      );
+
+      const updated = await prisma.user.findFirst({
+        where: { email: 'new@example.com' },
+      });
+      expect(updated?.pendingEmail).toBeNull();
+    });
+
+    it('возвращает 400 при неверном пароле подтверждения', async () => {
+      await register();
+      await verifyAndSetPassword();
+      const loginRes = await login();
+      const cookies = (
+        loginRes.headers['set-cookie'] as unknown as string[]
+      ).join('; ');
+      const { cookie: csrf1, token: t1 } = await getCsrf();
+
+      await request(server)
+        .patch('/auth/email')
+        .set('Cookie', `${cookies}; ${csrf1.split(';')[0] ?? ''}`)
+        .set('X-CSRF-Token', t1)
+        .send({ email: 'new@example.com' });
+
+      const { cookie: csrf2, token: t2 } = await getCsrf();
+      const res = await request(server)
+        .post('/auth/confirm-email')
+        .set('Cookie', `${cookies}; ${csrf2.split(';')[0] ?? ''}`)
+        .set('X-CSRF-Token', t2)
+        .send({ password: 'wrongpassword' });
+
+      expect(res.status).toBe(400);
+      expect((res.body as { code: string }).code).toBe('INVALID_PASSWORD');
+    });
+
+    it('возвращает 400 если нет pendingEmail', async () => {
+      await register();
+      await verifyAndSetPassword();
+      const loginRes = await login();
+      const cookies = (
+        loginRes.headers['set-cookie'] as unknown as string[]
+      ).join('; ');
+      const { cookie, token } = await getCsrf();
+
+      const res = await request(server)
+        .post('/auth/confirm-email')
+        .set('Cookie', `${cookies}; ${cookie.split(';')[0] ?? ''}`)
+        .set('X-CSRF-Token', token)
+        .send({ password: PASSWORD });
+
+      expect(res.status).toBe(400);
+      expect((res.body as { code: string }).code).toBe('NO_PENDING_EMAIL');
+    });
+  });
+
+  describe('PATCH /auth/password', () => {
+    it('меняет пароль и завершает другие сессии', async () => {
+      await register();
+      await verifyAndSetPassword();
+
+      const session1 = (await login()).headers[
+        'set-cookie'
+      ] as unknown as string[];
+      const session2 = (await login()).headers[
+        'set-cookie'
+      ] as unknown as string[];
+
+      const s1Cookies = session1.join('; ');
+      const s2Cookies = session2.join('; ');
+
+      const { cookie: csrfCookie, token } = await getCsrf();
+      const res = await request(server)
+        .patch('/auth/password')
+        .set('Cookie', `${s1Cookies}; ${csrfCookie.split(';')[0] ?? ''}`)
+        .set('X-CSRF-Token', token)
+        .send({ currentPassword: PASSWORD, newPassword: 'newpassword123' });
+
+      expect(res.status).toBe(200);
+
+      // Session 1 (current) must still work.
+      const me1 = await request(server)
+        .get('/auth/me')
+        .set('Cookie', s1Cookies);
+      expect(me1.status).toBe(200);
+
+      // Session 2 (other) must be revoked.
+      const me2 = await request(server)
+        .get('/auth/me')
+        .set('Cookie', s2Cookies);
+      expect(me2.status).toBe(401);
+    });
+
+    it('возвращает 400 при неверном текущем пароле', async () => {
+      await register();
+      await verifyAndSetPassword();
+      const loginRes = await login();
+      const cookies = (
+        loginRes.headers['set-cookie'] as unknown as string[]
+      ).join('; ');
+      const { cookie, token } = await getCsrf();
+
+      const res = await request(server)
+        .patch('/auth/password')
+        .set('Cookie', `${cookies}; ${cookie.split(';')[0] ?? ''}`)
+        .set('X-CSRF-Token', token)
+        .send({
+          currentPassword: 'wrongpassword',
+          newPassword: 'newpassword123',
+        });
+
+      expect(res.status).toBe(400);
+      expect((res.body as { code: string }).code).toBe('INVALID_PASSWORD');
+    });
+  });
+
   describe('POST /auth/logout-all', () => {
     it('инвалидирует все сессии пользователя', async () => {
       await register();

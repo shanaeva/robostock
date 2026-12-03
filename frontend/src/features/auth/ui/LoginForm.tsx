@@ -37,61 +37,63 @@ export function LoginForm({
   return (
     <form
       onSubmit={handleSubmit((data) => login(data))}
-      className="flex flex-col gap-4 w-full max-w-sm"
+      className="flex flex-col gap-5"
     >
-      <h1 className="text-2xl font-semibold">Вход</h1>
+      <h1 className="text-2xl font-semibold text-slate-900">Вход</h1>
 
-      {errorMessage && (
-        <p className="text-sm text-red-600 dark:text-red-400">{errorMessage}</p>
-      )}
+      {errorMessage && <p className="text-sm text-red-600">{errorMessage}</p>}
 
-      <label className="flex flex-col gap-1 text-sm">
+      <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700">
         Email
         <input
           type="email"
           autoComplete="email"
-          className="border rounded px-3 py-2 text-base dark:bg-zinc-900 dark:border-zinc-700"
+          className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-3 focus:ring-blue-500/15"
           {...register('email', { required: true })}
         />
       </label>
 
-      <label className="flex flex-col gap-1 text-sm">
+      <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700">
         Пароль
         <input
           type="password"
           autoComplete="current-password"
-          className="border rounded px-3 py-2 text-base dark:bg-zinc-900 dark:border-zinc-700"
+          className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-3 focus:ring-blue-500/15"
           {...register('password', { required: true })}
         />
       </label>
 
-      <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" {...register('rememberMe')} />
+      <label className="flex items-center gap-2 text-sm text-slate-600">
+        <input
+          type="checkbox"
+          className="rounded border-slate-300"
+          {...register('rememberMe')}
+        />
         Запомнить меня
       </label>
 
       <button
         type="submit"
         disabled={isPending}
-        className="bg-black text-white rounded px-4 py-2 font-medium hover:bg-zinc-800 disabled:opacity-50 dark:bg-white dark:text-black dark:hover:bg-zinc-200"
+        className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50 transition-colors"
       >
-        {isPending ? 'Входим...' : 'Войти'}
+        {isPending ? 'Входим…' : 'Войти'}
       </button>
 
-      <p className="text-sm text-center text-zinc-500">
+      <p className="text-sm text-center text-slate-500">
         <Link
           href={
             email
               ? `/auth/forgot-password?email=${encodeURIComponent(email)}`
               : '/auth/forgot-password'
           }
-          className="text-black dark:text-white underline"
+          className="font-medium text-blue-600 hover:underline"
         >
           Забыли пароль?
         </Link>
       </p>
 
-      <p className="text-sm text-center text-zinc-500">
+      <p className="text-sm text-center text-slate-500">
         Нет аккаунта?{' '}
         <Link
           href={
@@ -99,7 +101,7 @@ export function LoginForm({
               ? `/auth/register?email=${encodeURIComponent(email)}`
               : '/auth/register'
           }
-          className="text-black dark:text-white underline"
+          className="font-medium text-blue-600 hover:underline"
         >
           Зарегистрироваться
         </Link>

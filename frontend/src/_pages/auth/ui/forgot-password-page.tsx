@@ -1,4 +1,5 @@
 import { ForgotPasswordForm } from '@/features/auth';
+import { AuthCard } from './auth-card';
 
 export function ForgotPasswordPage({
   defaultEmail,
@@ -6,8 +7,8 @@ export function ForgotPasswordPage({
   defaultEmail?: string;
 }) {
   return (
-    <main className="flex flex-1 items-center justify-center px-4">
+    <AuthCard>
       <ForgotPasswordForm defaultEmail={defaultEmail} />
-    </main>
+    </AuthCard>
   );
 }
