@@ -1,4 +1,5 @@
 import { VerifyEmailForm } from '@/features/auth';
+import { AuthCard } from './auth-card';
 
 export function VerifyEmailPage({
   email,
@@ -8,8 +9,8 @@ export function VerifyEmailPage({
   name: string;
 }) {
   return (
-    <main className="flex flex-1 items-center justify-center px-4">
+    <AuthCard>
       <VerifyEmailForm email={email} name={name} />
-    </main>
+    </AuthCard>
   );
 }

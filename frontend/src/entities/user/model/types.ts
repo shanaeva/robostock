@@ -6,4 +6,5 @@ export type CurrentUser = {
   email: string;
   role: UserRole;
   emailVerified: boolean;
+  pendingEmail?: string;
 };

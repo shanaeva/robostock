@@ -61,3 +61,43 @@ export function useResetPassword() {
       }),
   });
 }
+
+export function useUpdateName() {
+  return useMutation({
+    mutationFn: (data: { name: string }) =>
+      apiFetch<AuthResponse>('/auth/name', {
+        method: 'PATCH',
+        body: JSON.stringify(data),
+      }),
+  });
+}
+
+export function useUpdateEmail() {
+  return useMutation({
+    mutationFn: (data: { email: string }) =>
+      apiFetch<MessageResponse>('/auth/email', {
+        method: 'PATCH',
+        body: JSON.stringify(data),
+      }),
+  });
+}
+
+export function useUpdatePassword() {
+  return useMutation({
+    mutationFn: (data: { currentPassword: string; newPassword: string }) =>
+      apiFetch<MessageResponse>('/auth/password', {
+        method: 'PATCH',
+        body: JSON.stringify(data),
+      }),
+  });
+}
+
+export function useConfirmEmailChange() {
+  return useMutation({
+    mutationFn: (data: { code: string } | { password: string }) =>
+      apiFetch<AuthResponse>('/auth/confirm-email', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+  });
+}

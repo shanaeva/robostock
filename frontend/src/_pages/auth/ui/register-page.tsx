@@ -1,4 +1,5 @@
 import { RegisterForm } from '@/features/auth';
+import { AuthCard } from './auth-card';
 
 export function RegisterPage({
   defaultEmail,
@@ -8,8 +9,8 @@ export function RegisterPage({
   defaultName?: string;
 }) {
   return (
-    <main className="flex flex-1 items-center justify-center px-4">
+    <AuthCard>
       <RegisterForm defaultEmail={defaultEmail} defaultName={defaultName} />
-    </main>
+    </AuthCard>
   );
 }

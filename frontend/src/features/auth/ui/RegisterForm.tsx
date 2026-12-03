@@ -42,12 +42,14 @@ export function RegisterForm({
 
   if (isSuccess) {
     return (
-      <div className="flex flex-col gap-4 w-full max-w-sm">
-        <h1 className="text-2xl font-semibold">Проверьте почту</h1>
-        <p className="text-zinc-600 dark:text-zinc-400">
+      <div className="flex flex-col gap-4">
+        <h1 className="text-2xl font-semibold text-slate-900">
+          Проверьте почту
+        </h1>
+        <p className="text-sm text-slate-500">
           Мы отправили код подтверждения на{' '}
-          <strong>{getValues('email')}</strong>. Проверьте входящие и введите
-          код на следующей странице.
+          <strong className="text-slate-700">{getValues('email')}</strong>.
+          Проверьте входящие и введите код на следующей странице.
         </p>
       </div>
     );
@@ -56,20 +58,18 @@ export function RegisterForm({
   return (
     <form
       onSubmit={handleSubmit((data) => registerUser(data))}
-      className="flex flex-col gap-4 w-full max-w-sm"
+      className="flex flex-col gap-5"
     >
-      <h1 className="text-2xl font-semibold">Регистрация</h1>
+      <h1 className="text-2xl font-semibold text-slate-900">Регистрация</h1>
 
-      {errorMessage && (
-        <p className="text-sm text-red-600 dark:text-red-400">{errorMessage}</p>
-      )}
+      {errorMessage && <p className="text-sm text-red-600">{errorMessage}</p>}
 
-      <label className="flex flex-col gap-1 text-sm">
+      <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700">
         Имя
         <input
           type="text"
           autoComplete="name"
-          className="border rounded px-3 py-2 text-base dark:bg-zinc-900 dark:border-zinc-700"
+          className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-3 focus:ring-blue-500/15"
           {...register('name', {
             required: 'Введите имя',
             minLength: { value: 2, message: 'Имя от 2 до 80 символов' },
@@ -77,36 +77,32 @@ export function RegisterForm({
           })}
         />
         {errors.name && (
-          <span className="text-xs text-red-600 dark:text-red-400">
-            {errors.name.message}
-          </span>
+          <span className="text-xs text-red-600">{errors.name.message}</span>
         )}
       </label>
 
-      <label className="flex flex-col gap-1 text-sm">
+      <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700">
         Email
         <input
           type="email"
           autoComplete="email"
-          className="border rounded px-3 py-2 text-base dark:bg-zinc-900 dark:border-zinc-700"
+          className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-3 focus:ring-blue-500/15"
           {...register('email', { required: 'Введите email' })}
         />
         {errors.email && (
-          <span className="text-xs text-red-600 dark:text-red-400">
-            {errors.email.message}
-          </span>
+          <span className="text-xs text-red-600">{errors.email.message}</span>
         )}
       </label>
 
       <button
         type="submit"
         disabled={isPending}
-        className="bg-black text-white rounded px-4 py-2 font-medium hover:bg-zinc-800 disabled:opacity-50 dark:bg-white dark:text-black dark:hover:bg-zinc-200"
+        className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50 transition-colors"
       >
-        {isPending ? 'Создаём аккаунт...' : 'Зарегистрироваться'}
+        {isPending ? 'Создаём аккаунт…' : 'Зарегистрироваться'}
       </button>
 
-      <p className="text-sm text-center text-zinc-500">
+      <p className="text-sm text-center text-slate-500">
         Уже есть аккаунт?{' '}
         <Link
           href={
@@ -114,7 +110,7 @@ export function RegisterForm({
               ? `/auth/login?email=${encodeURIComponent(email)}`
               : '/auth/login'
           }
-          className="text-black dark:text-white underline"
+          className="font-medium text-blue-600 hover:underline"
         >
           Войти
         </Link>

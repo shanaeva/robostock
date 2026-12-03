@@ -1,4 +1,4 @@
-const DEFAULT_REDIRECT = '/dashboard';
+const DEFAULT_REDIRECT = '/profile';
 // A fixed base keeps validation independent of the browser and deployment host.
 const REDIRECT_ORIGIN = 'https://redirect.invalid';
 
@@ -8,6 +8,7 @@ const REDIRECT_ORIGIN = 'https://redirect.invalid';
 export function getSafeRedirectPath(from: string | null | undefined): string {
   if (
     !from ||
+    from === '/' ||
     !from.startsWith('/') ||
     from.startsWith('//') ||
     from.includes('\\')
