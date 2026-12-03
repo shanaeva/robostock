@@ -1,6 +1,7 @@
 import type { MouseEvent } from 'react';
+import Link from 'next/link';
 import { ArrowUpRight, Pencil, Trash2, UserPlus } from 'lucide-react';
-import type { Warehouse } from '@/entities/warehouse';
+import { warehouseDataSourceMode, type Warehouse } from '@/entities/warehouse';
 import type { WarehouseAction } from '@/features/manage-warehouse';
 import { Button } from '@/shared/ui/button';
 
@@ -22,15 +23,25 @@ export function WarehouseActions({
 }) {
   return (
     <div className="flex flex-wrap items-center gap-1 lg:flex-nowrap lg:justify-start">
-      <Button
-        variant="outline"
-        size="sm"
-        disabled
-        aria-describedby="warehouse-screen-note"
-        title="Экран склада ещё в разработке"
-      >
-        Открыть <ArrowUpRight aria-hidden="true" />
-      </Button>
+      {warehouseDataSourceMode === 'http' ? (
+        <Button variant="outline" size="sm" asChild>
+          <Link
+            href={`/warehouse-editor?warehouseId=${encodeURIComponent(warehouse.id)}`}
+          >
+            Открыть <ArrowUpRight aria-hidden="true" />
+          </Link>
+        </Button>
+      ) : (
+        <Button
+          variant="outline"
+          size="sm"
+          disabled
+          aria-describedby="warehouse-screen-note"
+          title="Открытие редактора доступно для складов с сервера"
+        >
+          Открыть <ArrowUpRight aria-hidden="true" />
+        </Button>
+      )}
       {(warehouse.currentUserRole === 'Owner' || demoOwner) && (
         <>
           <Button

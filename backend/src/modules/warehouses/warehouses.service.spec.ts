@@ -158,7 +158,20 @@ describe('WarehousesService', () => {
       where: { id: warehouseId, ownerId },
       include: {
         robots: { select: { id: true, name: true, x: true, y: true }, orderBy },
-        obstacles: { select: { id: true, x: true, y: true }, orderBy },
+        obstacles: {
+          select: { id: true, x: true, y: true, quarterTurns: true },
+          orderBy,
+        },
+        platforms: {
+          select: {
+            id: true,
+            kind: true,
+            x: true,
+            y: true,
+            quarterTurns: true,
+          },
+          orderBy,
+        },
         stations: {
           select: { id: true, name: true, x: true, y: true, direction: true },
           orderBy,

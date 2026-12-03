@@ -287,7 +287,8 @@ export function WarehousesContent({ api }: { api: WarehouseDataSource }) {
               id="warehouse-screen-note"
               className="text-xs leading-5 text-slate-500"
             >
-              Экран склада ещё в разработке. Открытие станет доступно позже.
+              Редактор открывает склады с сервера. Сохранение изменений карты
+              пока не подключено.
             </p>
           </div>
         </section>

@@ -1,4 +1,4 @@
-import { ServiceUnavailableException } from '@nestjs/common';
+import { ConflictException, ServiceUnavailableException } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Prisma } from '../../generated/prisma/client.js';
 import type { PrismaService } from '../../prisma/prisma.service.js';
@@ -27,6 +27,7 @@ describe('PrismaWarehouseMapStorage', () => {
     obstacle: delegate(),
     station: delegate(),
     robot: delegate(),
+    platform: delegate(),
   };
   const $transaction = vi.fn();
   let storage: PrismaWarehouseMapStorage;
@@ -40,7 +41,7 @@ describe('PrismaWarehouseMapStorage', () => {
     tx.$queryRaw.mockReset();
     tx.$queryRaw.mockResolvedValue([{ width: 20, height: 20 }]);
     tx.warehouse.update.mockReset();
-    for (const model of [tx.obstacle, tx.station, tx.robot]) {
+    for (const model of [tx.obstacle, tx.station, tx.robot, tx.platform]) {
       model.findMany.mockReset().mockResolvedValue([]);
       model.create.mockReset().mockResolvedValue({});
       model.updateMany.mockReset().mockResolvedValue({ count: 1 });
@@ -97,13 +98,13 @@ describe('PrismaWarehouseMapStorage', () => {
     expect(tx.obstacle.findMany).not.toHaveBeenCalled();
   });
 
-  it('locks first, then loads all three object tables', async () => {
+  it('locks first, then loads all four object tables', async () => {
     tx.$queryRaw.mockImplementation(() => {
       calls.push('lock');
 
       return Promise.resolve([{ width: 20, height: 10 }]);
     });
-    for (const model of [tx.obstacle, tx.station, tx.robot]) {
+    for (const model of [tx.obstacle, tx.station, tx.robot, tx.platform]) {
       model.findMany.mockImplementation(() => {
         calls.push('load');
 
@@ -139,24 +140,45 @@ describe('PrismaWarehouseMapStorage', () => {
   it('creates objects of every type scoped to the warehouse', async () => {
     await run((t) =>
       t.applyOperations(WAREHOUSE_ID, [
-        { type: 'create', objectType: 'obstacle', x: 1, y: 2 },
         {
           type: 'create',
+          objectId: OBJECT_ID,
+          objectType: 'obstacle',
+          x: 1,
+          y: 2,
+        },
+        {
+          type: 'create',
+          objectId: OBJECT_ID,
           objectType: 'station',
           name: 'S',
           x: 3,
           y: 4,
           direction: 'north',
         },
-        { type: 'create', objectType: 'robot', name: 'R', x: 5, y: 6 },
+        {
+          type: 'create',
+          objectId: OBJECT_ID,
+          objectType: 'robot',
+          name: 'R',
+          x: 5,
+          y: 6,
+        },
       ]),
     );
 
     expect(tx.obstacle.create).toHaveBeenCalledWith({
-      data: { warehouseId: WAREHOUSE_ID, x: 1, y: 2 },
+      data: {
+        id: OBJECT_ID,
+        warehouseId: WAREHOUSE_ID,
+        x: 1,
+        y: 2,
+        quarterTurns: 0,
+      },
     });
     expect(tx.station.create).toHaveBeenCalledWith({
       data: {
+        id: OBJECT_ID,
         warehouseId: WAREHOUSE_ID,
         x: 3,
         y: 4,
@@ -165,7 +187,7 @@ describe('PrismaWarehouseMapStorage', () => {
       },
     });
     expect(tx.robot.create).toHaveBeenCalledWith({
-      data: { warehouseId: WAREHOUSE_ID, x: 5, y: 6, name: 'R' },
+      data: { id: OBJECT_ID, warehouseId: WAREHOUSE_ID, x: 5, y: 6, name: 'R' },
     });
   });
 
@@ -181,7 +203,7 @@ describe('PrismaWarehouseMapStorage', () => {
     });
   });
 
-  it.each(['obstacle', 'station'] as const)(
+  it.each(['obstacle', 'station', 'robot'] as const)(
     'moves and deletes a %s scoped by warehouse id',
     async (objectType) => {
       await run((t) =>
@@ -221,7 +243,14 @@ describe('PrismaWarehouseMapStorage', () => {
     await run((t) =>
       t.applyOperations(WAREHOUSE_ID, [
         { type: 'delete', objectType: 'obstacle', objectId: OBJECT_ID },
-        { type: 'create', objectType: 'robot', name: 'R', x: 1, y: 1 },
+        {
+          type: 'create',
+          objectId: OBJECT_ID,
+          objectType: 'robot',
+          name: 'R',
+          x: 1,
+          y: 1,
+        },
         {
           type: 'move',
           objectType: 'station',
@@ -233,6 +262,105 @@ describe('PrismaWarehouseMapStorage', () => {
     );
 
     expect(calls).toEqual(['delete', 'create', 'move']);
+  });
+
+  it.each(['receiving', 'shipping'] as const)(
+    'persists a %s platform with orientation and scopes writes by kind',
+    async (objectType) => {
+      await run((t) =>
+        t.applyOperations(WAREHOUSE_ID, [
+          {
+            type: 'create',
+            objectType,
+            objectId: OBJECT_ID,
+            x: 1,
+            y: 2,
+            quarterTurns: 2,
+          },
+          { type: 'move', objectType, objectId: OBJECT_ID, x: 2, y: 2 },
+          { type: 'rotate', objectType, objectId: OBJECT_ID, quarterTurns: 3 },
+          { type: 'delete', objectType, objectId: OBJECT_ID },
+        ]),
+      );
+      const where = {
+        id: OBJECT_ID,
+        warehouseId: WAREHOUSE_ID,
+        kind: objectType,
+      };
+      expect(tx.platform.create).toHaveBeenCalledWith({
+        data: { ...where, x: 1, y: 2, quarterTurns: 2 },
+      });
+      expect(tx.platform.updateMany).toHaveBeenNthCalledWith(1, {
+        where,
+        data: { x: 2, y: 2 },
+      });
+      expect(tx.platform.updateMany).toHaveBeenNthCalledWith(2, {
+        where,
+        data: { quarterTurns: 3 },
+      });
+      expect(tx.platform.deleteMany).toHaveBeenCalledWith({ where });
+    },
+  );
+
+  it('persists obstacle and station rotation', async () => {
+    await run((t) =>
+      t.applyOperations(WAREHOUSE_ID, [
+        {
+          type: 'rotate',
+          objectType: 'obstacle',
+          objectId: OBJECT_ID,
+          quarterTurns: 1,
+        },
+        {
+          type: 'rotate',
+          objectType: 'station',
+          objectId: OBJECT_ID,
+          direction: 'west',
+        },
+      ]),
+    );
+    const where = { id: OBJECT_ID, warehouseId: WAREHOUSE_ID };
+    expect(tx.obstacle.updateMany).toHaveBeenCalledWith({
+      where,
+      data: { quarterTurns: 1 },
+    });
+    expect(tx.station.updateMany).toHaveBeenCalledWith({
+      where,
+      data: { direction: 'west' },
+    });
+  });
+
+  it('defers uniqueness only while moving a group and checks it before the next operation', async () => {
+    tx.$executeRaw.mockImplementation((strings: TemplateStringsArray) => {
+      calls.push(strings.join('').endsWith('DEFERRED') ? 'defer' : 'check');
+
+      return Promise.resolve(0);
+    });
+    tx.robot.updateMany.mockImplementation(() => {
+      calls.push('move');
+
+      return Promise.resolve({ count: 1 });
+    });
+    tx.station.updateMany.mockImplementation(() => {
+      calls.push('rotate');
+
+      return Promise.resolve({ count: 1 });
+    });
+    await run((t) =>
+      t.applyOperations(WAREHOUSE_ID, [
+        {
+          type: 'moveGroup',
+          moves: [{ objectType: 'robot', objectId: OBJECT_ID, x: 5, y: 4 }],
+        },
+        {
+          type: 'rotate',
+          objectType: 'station',
+          objectId: OBJECT_ID,
+          direction: 'east',
+        },
+      ]),
+    );
+    expect(calls).toEqual(['defer', 'move', 'check', 'rotate']);
   });
 
   it.each([
@@ -292,6 +420,18 @@ describe('PrismaWarehouseMapStorage', () => {
     $transaction.mockRejectedValue(failure);
 
     await expect(run(() => Promise.resolve())).rejects.toBe(failure);
+  });
+
+  it('reports a database uniqueness collision as 409', async () => {
+    $transaction.mockRejectedValue(
+      new Prisma.PrismaClientKnownRequestError('duplicate', {
+        code: 'P2002',
+        clientVersion: 'unit-test',
+      }),
+    );
+    await expect(run(() => Promise.resolve())).rejects.toBeInstanceOf(
+      ConflictException,
+    );
   });
 
   it('propagates work failures so Prisma rolls the transaction back', async () => {

@@ -33,3 +33,28 @@ export const warehouseErrorSchema = z.object({
 
 export type WarehouseSummary = z.infer<typeof warehouseSummarySchema>;
 export type WarehouseListDto = z.infer<typeof warehouseListSchema>;
+
+const mapObjectSchema = z.object({
+  id: z.uuid(),
+  x: z.number().int().min(0),
+  y: z.number().int().min(0),
+});
+const orientedObjectSchema = mapObjectSchema.extend({
+  quarterTurns: z.number().int().min(0).max(3),
+});
+export const warehouseDetailsSchema = warehouseSummarySchema.extend({
+  width: z.number().int().min(1).max(500),
+  height: z.number().int().min(1).max(500),
+  obstacles: z.array(orientedObjectSchema),
+  platforms: z.array(
+    orientedObjectSchema.extend({ kind: z.enum(['receiving', 'shipping']) }),
+  ),
+  stations: z.array(
+    mapObjectSchema.extend({
+      name: z.string().min(1).max(100),
+      direction: z.enum(['north', 'east', 'south', 'west']),
+    }),
+  ),
+  robots: z.array(mapObjectSchema.extend({ name: z.string().min(1).max(100) })),
+});
+export type WarehouseDetails = z.infer<typeof warehouseDetailsSchema>;

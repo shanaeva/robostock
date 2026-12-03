@@ -58,6 +58,11 @@ const obstacleSchema = z.strictObject({
   id: warehouseIdSchema,
   x: z.number().int().min(0),
   y: z.number().int().min(0),
+  quarterTurns: z.number().int().min(0).max(3),
+});
+
+const platformSchema = obstacleSchema.extend({
+  kind: z.enum(['receiving', 'shipping']),
 });
 
 const stationSchema = z.strictObject({
@@ -76,6 +81,7 @@ export const warehouseDetailsSchema = z
     height: createWarehouseSchema.shape.height,
     robots: z.array(robotSchema),
     obstacles: z.array(obstacleSchema),
+    platforms: z.array(platformSchema),
     stations: z.array(stationSchema),
     ownerId: warehouseIdSchema,
     createdAt: z.iso.datetime(),

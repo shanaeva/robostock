@@ -1,4 +1,5 @@
 import {
+  ConflictException,
   Inject,
   Injectable,
   NotFoundException,
@@ -33,6 +34,7 @@ export interface WarehouseMapStorage {
 export const WAREHOUSE_MAP_STORAGE = Symbol('WAREHOUSE_MAP_STORAGE');
 
 const operationFailureMessages: Record<OperationFailureReason, string> = {
+  ID_ALREADY_EXISTS: 'Map object ID already exists',
   NOT_FOUND: 'Map object not found',
   OUT_OF_BOUNDS: 'Coordinates are outside the map',
   CELL_OCCUPIED: 'Cell is already occupied',
@@ -51,6 +53,10 @@ function toHttpException(failure: ValidationFailure): Error {
   }
 
   const message = `Change ${String(failure.index)}: ${operationFailureMessages[failure.reason]}`;
+
+  if (failure.reason === 'ID_ALREADY_EXISTS') {
+    return new ConflictException(message);
+  }
 
   return failure.reason === 'NOT_FOUND'
     ? new NotFoundException(message)

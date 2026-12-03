@@ -146,6 +146,7 @@ describe('Warehouses API with PostgreSQL', () => {
       ...dimensions,
       robots: [],
       obstacles: [],
+      platforms: [],
       stations: [],
       createdAt: stored.createdAt.toISOString(),
       updatedAt: stored.updatedAt.toISOString(),
