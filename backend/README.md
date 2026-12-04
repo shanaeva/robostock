@@ -1,30 +1,71 @@
-# NestJS Starter Kit
+# Backend
 
-## Как запустить проект
+## Требования
 
-Нужны Node.js 24.21+ (ветка 24 LTS), pnpm 12.18.0 и запущенный Docker.
-Установить pnpm: `npm install --global pnpm@12.18.0`.
-Первый запуск из корня (Linux/WSL):
+- Node.js 24.21+ (ветка 24 LTS, версия в `.nvmrc`)
+- pnpm 12.18.0 (`npm install --global pnpm@12.18.0`)
+- Docker (для PostgreSQL и Mailpit)
+
+## Установка
+
+Установите зависимости из корня репозитория:
 
 ```bash
-# Из корня robostock
 pnpm install --frozen-lockfile
+```
 
-# Подготовка окружения и запуск БД
+## Окружение
+
+Создайте файлы окружения из примеров:
+
+```bash
 cp -n .env.example .env
 cp -n backend/.env.example backend/.env
-docker compose up -d --wait
+```
 
-# Сгенерировать секреты авторизации (JWT_SECRET, AUTH_CODE_SECRET, CSRF_SECRET)
-# и вписать их в backend/.env вместо заглушек change_me_...
+Сгенерируйте секреты авторизации (`JWT_SECRET`, `AUTH_CODE_SECRET`, `CSRF_SECRET`)
+и впишите их в `backend/.env` вместо заглушек `change_me_...`. Бэкенд стартует и с
+заглушками, но авторизация с ними небезопасна.
+
+```bash
 node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+```
 
-# Миграции и запуск бэкенда
+Бэкенд работает на порту 3001 (`PORT` в `backend/.env`).
+
+Для E2E-тестов запустите PostgreSQL, скопируйте `backend/.env.test.example` в
+`backend/.env.test` и укажите доступы к БД `postgres` с правом `CREATEDB`.
+Тестовая БД создаётся и удаляется автоматически.
+
+## Запуск
+
+Из корня репозитория:
+
+```bash
+docker compose up -d --wait
 pnpm --filter backend db:deploy
 pnpm --filter backend start:dev
 ```
 
-## Тестирование
+После каждого `git pull` с новыми миграциями повторяйте `db:deploy`.
+
+Из `backend/` доступны сокращения: `pnpm dc` и `pnpm dc:d` (запуск и остановка
+Docker-сервисов), `pnpm be` (дев-сервер).
+
+## Проверки
+
+Из корня репозитория:
+
+```bash
+pnpm format:check
+pnpm --filter backend lint
+pnpm --filter backend typecheck
+pnpm --filter backend build
+pnpm --filter backend test
+pnpm --filter backend test:e2e
+```
+
+Те же проверки запускает CI при каждом PR.
 
 **Unit-тесты** проверяют логику сервисов изолированно: обращения к БД заменены заглушками. Отдельно проверяют Zod-схемы. Запуск из `backend/`: `pnpm test`.
 
@@ -35,22 +76,24 @@ Unit: Сервис → Заглушка Prisma
 E2E:  HTTP → Zod → Контроллер → Сервис → Prisma → Тестовая БД
 ```
 
-Для E2E: запусти PostgreSQL, скопируй `.env.test.example` в `.env.test` и укажи доступы к БД `postgres` с правом `CREATEDB`. Тестовая БД создаётся и удаляется автоматически.
+Настройка `.env.test` описана в разделе «Окружение».
 
 ## Технологии сейчас
 
-| Технология         | Зачем нужна                                |
-| ------------------ | ------------------------------------------ |
-| Node.js LTS        | Среда выполнения бэкенда.                  |
-| NestJS             | HTTP API, модули и внедрение зависимостей. |
-| TypeScript         | Строгая типизация кода.                    |
-| Zod                | Валидация запросов и настроек.             |
-| PostgreSQL         | Хранение данных.                           |
-| Prisma             | Типизированные запросы к БД и миграции.    |
-| OpenAPI / Swagger  | Документация API.                          |
-| Docker Compose     | Локальный запуск PostgreSQL.               |
-| Vitest + Supertest | Unit- и E2E-тесты.                         |
-| ESLint + Prettier  | Проверка качества и форматирование кода.   |
+| Технология             | Зачем нужна                                |
+| ---------------------- | ------------------------------------------ |
+| Node.js LTS            | Среда выполнения бэкенда.                  |
+| NestJS                 | HTTP API, модули и внедрение зависимостей. |
+| TypeScript             | Строгая типизация кода.                    |
+| Zod                    | Валидация запросов и настроек.             |
+| PostgreSQL             | Хранение данных.                           |
+| Prisma                 | Типизированные запросы к БД и миграции.    |
+| OpenAPI / Swagger      | Документация API.                          |
+| Docker Compose         | Локальный запуск PostgreSQL и Mailpit.     |
+| Vitest + Supertest     | Unit- и E2E-тесты.                         |
+| ESLint + Prettier      | Проверка качества и форматирование кода.   |
+| GitHub Actions         | Тесты, линтинг и сборка при PR.            |
+| JWT + HttpOnly Cookies | Авторизация (JWT, CSRF, коды входа).       |
 
 ## Планируемые технологии
 
@@ -58,9 +101,7 @@ E2E:  HTTP → Zod → Контроллер → Сервис → Prisma → Те
 
 | Технология             | Где пригодится                             |
 | ---------------------- | ------------------------------------------ |
-| GitHub Actions         | Тесты, линтинг и сборка при PR.            |
 | pg_dump / pg_restore   | Бэкапы PostgreSQL и восстановление.        |
-| JWT + HttpOnly Cookies | Авторизация и права доступа.               |
 | Socket.IO              | Обновления склада в реальном времени.      |
 | AsyncAPI               | Документация WebSocket-событий.            |
 | Simulation Engine + A* | Движение роботов, маршруты и столкновения. |

@@ -1,0 +1,29 @@
+import Link from 'next/link';
+import { z } from 'zod';
+import { WarehouseEditorContent } from './warehouse-editor-content';
+
+export function WarehouseEditorPage({
+  warehouseId,
+}: {
+  warehouseId?: string | string[];
+}) {
+  const parsed = z.uuid().safeParse(warehouseId);
+
+  if (!parsed.success) {
+    return (
+      <main lang="ru" className="space-y-4 p-6 text-zinc-900">
+        <h1 className="text-xl font-semibold">Редактор склада</h1>
+        <p role="alert">
+          {warehouseId
+            ? 'Некорректный идентификатор склада.'
+            : 'Выберите склад из списка.'}
+        </p>
+        <Link href="/warehouses" className="text-blue-700 underline">
+          Мои склады
+        </Link>
+      </main>
+    );
+  }
+
+  return <WarehouseEditorContent key={parsed.data} warehouseId={parsed.data} />;
+}

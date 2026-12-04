@@ -32,6 +32,7 @@ const ACCESS_TOKEN = 'valid-access-token';
 
 const createObstacle = {
   type: 'create',
+  objectId: OBJECT_ID,
   objectType: 'obstacle',
   x: 1,
   y: 2,
@@ -274,7 +275,19 @@ describe('WarehouseMapController', () => {
   });
 
   it.each([
-    ['robot movement', { changes: [{ ...moveStation, objectType: 'robot' }] }],
+    [
+      'robot rotation',
+      {
+        changes: [
+          {
+            type: 'rotate',
+            objectId: OBJECT_ID,
+            objectType: 'robot',
+            quarterTurns: 1,
+          },
+        ],
+      },
+    ],
     ['a missing changes field', {}],
     ['an empty batch', { changes: [] }],
     ['more than 400 changes', { changes: Array(401).fill(createObstacle) }],
@@ -292,7 +305,16 @@ describe('WarehouseMapController', () => {
     ],
     [
       'a robot created without coordinates',
-      { changes: [{ type: 'create', objectType: 'robot', name: 'R' }] },
+      {
+        changes: [
+          {
+            type: 'create',
+            objectId: OBJECT_ID,
+            objectType: 'robot',
+            name: 'R',
+          },
+        ],
+      },
     ],
   ])('returns 400 for %s', async (_name, body) => {
     const response = await patchObjects(body);

@@ -123,7 +123,10 @@ describe('warehouse response schemas', () => {
       ...summary,
       ownerId,
       robots: [{ id: ownerId, name: 'Robot 1', x: 3, y: 5 }],
-      obstacles: [{ id: ownerId, x: 0, y: 5 }],
+      obstacles: [{ id: ownerId, x: 0, y: 5, quarterTurns: 0 }],
+      platforms: [
+        { id: ownerId, kind: 'receiving', x: 1, y: 5, quarterTurns: 2 },
+      ],
       stations: [
         { id: ownerId, name: 'Station 1', x: 3, y: 4, direction: 'north' },
       ],

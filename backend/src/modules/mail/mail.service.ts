@@ -35,13 +35,17 @@ export class MailService {
   async sendCode(
     email: string,
     code: string,
-    purpose: 'VERIFY_EMAIL' | 'RESET_PASSWORD',
+    purpose: 'VERIFY_EMAIL' | 'RESET_PASSWORD' | 'CHANGE_EMAIL',
   ): Promise<void> {
     if (!this.transport) {
       return;
     }
     const subject =
-      purpose === 'VERIFY_EMAIL' ? 'Подтвердите почту' : 'Сброс пароля';
+      purpose === 'VERIFY_EMAIL'
+        ? 'Подтвердите почту'
+        : purpose === 'CHANGE_EMAIL'
+          ? 'Подтвердите смену email'
+          : 'Сброс пароля';
     await this.transport.sendMail({
       from: this.from,
       to: email,
@@ -53,7 +57,7 @@ export class MailService {
   sendCodeFireAndForget(
     email: string,
     code: string,
-    purpose: 'VERIFY_EMAIL' | 'RESET_PASSWORD',
+    purpose: 'VERIFY_EMAIL' | 'RESET_PASSWORD' | 'CHANGE_EMAIL',
   ): void {
     void this.sendCode(email, code, purpose).catch(() => {
       this.logger.error('Не удалось отправить письмо. Проверьте SMTP.');

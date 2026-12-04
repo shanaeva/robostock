@@ -55,9 +55,11 @@ export function VerifyEmailForm({
 
   if (isSuccess) {
     return (
-      <div className="flex flex-col gap-4 w-full max-w-sm">
-        <h1 className="text-2xl font-semibold">Почта подтверждена</h1>
-        <p className="text-zinc-600 dark:text-zinc-400">
+      <div className="flex flex-col gap-4">
+        <h1 className="text-2xl font-semibold text-slate-900">
+          Почта подтверждена
+        </h1>
+        <p className="text-sm text-slate-500">
           Пароль установлен. Теперь можно войти.
         </p>
         <button
@@ -65,7 +67,7 @@ export function VerifyEmailForm({
           onClick={() =>
             router.push(`/auth/login?email=${encodeURIComponent(email)}`)
           }
-          className="bg-black text-white rounded px-4 py-2 font-medium hover:bg-zinc-800 dark:bg-white dark:text-black dark:hover:bg-zinc-200"
+          className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 transition-colors"
         >
           Войти
         </button>
@@ -78,26 +80,25 @@ export function VerifyEmailForm({
       onSubmit={handleSubmit((data) =>
         verify({ email, code: data.code, password: data.password }),
       )}
-      className="flex flex-col gap-4 w-full max-w-sm"
+      className="flex flex-col gap-5"
     >
-      <h1 className="text-2xl font-semibold">Подтверждение email</h1>
-      <p className="text-sm text-zinc-600 dark:text-zinc-400">
-        На почту{' '}
-        <strong className="text-zinc-900 dark:text-zinc-100">{email}</strong>{' '}
-        отправлен код подтверждения. Введите его и придумайте пароль.
-      </p>
+      <div className="flex flex-col gap-1">
+        <h1 className="text-2xl font-semibold text-slate-900">
+          Подтверждение email
+        </h1>
+        <p className="text-sm text-slate-500">
+          На почту <strong className="text-slate-700">{email}</strong> отправлен
+          код подтверждения. Введите его и придумайте пароль.
+        </p>
+      </div>
 
-      {errorMessage && (
-        <p className="text-sm text-red-600 dark:text-red-400">{errorMessage}</p>
-      )}
+      {errorMessage && <p className="text-sm text-red-600">{errorMessage}</p>}
 
-      <div className="flex flex-col gap-1 text-sm">
+      <div className="flex flex-col gap-1.5 text-sm font-medium text-slate-700">
         <div className="flex items-center justify-between">
           <span>Код из письма</span>
           {resent && cooldown > 0 && (
-            <span className="text-green-600 dark:text-green-400 text-xs">
-              Письмо отправлено.
-            </span>
+            <span className="text-xs text-green-600">Письмо отправлено.</span>
           )}
         </div>
         <input
@@ -105,7 +106,7 @@ export function VerifyEmailForm({
           inputMode="numeric"
           autoComplete="one-time-code"
           autoFocus
-          className="border rounded px-3 py-2 text-base tracking-widest dark:bg-zinc-900 dark:border-zinc-700"
+          className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-3 focus:ring-blue-500/15 tracking-widest"
           {...register('code', {
             required: 'Введите код',
             minLength: { value: 6, message: 'Код — 6 цифр' },
@@ -113,15 +114,13 @@ export function VerifyEmailForm({
           })}
         />
         {errors.code && (
-          <span className="text-xs text-red-600 dark:text-red-400">
-            {errors.code.message}
-          </span>
+          <span className="text-xs text-red-600">{errors.code.message}</span>
         )}
         <button
           type="button"
           onClick={handleResend}
           disabled={cooldown > 0 || resending}
-          className="self-start text-zinc-500 underline hover:text-zinc-800 dark:hover:text-zinc-200 disabled:no-underline disabled:cursor-default disabled:opacity-100"
+          className="self-start text-sm text-slate-500 hover:text-slate-800 disabled:cursor-default disabled:opacity-60 transition-colors"
         >
           {cooldown > 0
             ? `Повторная отправка через ${cooldown} с.`
@@ -129,12 +128,12 @@ export function VerifyEmailForm({
         </button>
       </div>
 
-      <label className="flex flex-col gap-1 text-sm">
+      <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700">
         Придумайте пароль
         <input
           type="password"
           autoComplete="new-password"
-          className="border rounded px-3 py-2 text-base dark:bg-zinc-900 dark:border-zinc-700"
+          className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-3 focus:ring-blue-500/15"
           {...register('password', {
             required: 'Введите пароль',
             minLength: { value: 8, message: 'Пароль от 8 до 128 символов' },
@@ -142,18 +141,18 @@ export function VerifyEmailForm({
           })}
         />
         {errors.password && (
-          <span className="text-xs text-red-600 dark:text-red-400">
+          <span className="text-xs text-red-600">
             {errors.password.message}
           </span>
         )}
       </label>
 
-      <label className="flex flex-col gap-1 text-sm">
+      <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700">
         Повторите пароль
         <input
           type="password"
           autoComplete="new-password"
-          className="border rounded px-3 py-2 text-base dark:bg-zinc-900 dark:border-zinc-700"
+          className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-3 focus:ring-blue-500/15"
           {...register('confirmPassword', {
             required: 'Повторите пароль',
             validate: (v) =>
@@ -161,7 +160,7 @@ export function VerifyEmailForm({
           })}
         />
         {errors.confirmPassword && (
-          <span className="text-xs text-red-600 dark:text-red-400">
+          <span className="text-xs text-red-600">
             {errors.confirmPassword.message}
           </span>
         )}
@@ -170,25 +169,25 @@ export function VerifyEmailForm({
       <button
         type="submit"
         disabled={isPending}
-        className="bg-black text-white rounded px-4 py-2 font-medium hover:bg-zinc-800 disabled:opacity-50 dark:bg-white dark:text-black dark:hover:bg-zinc-200"
+        className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50 transition-colors"
       >
-        {isPending ? 'Проверяем...' : 'Подтвердить и войти'}
+        {isPending ? 'Проверяем…' : 'Подтвердить и войти'}
       </button>
 
-      <p className="text-sm text-center text-zinc-500">
+      <p className="text-sm text-center text-slate-500">
         <Link
           href={`/auth/register?email=${encodeURIComponent(email)}&name=${encodeURIComponent(name)}`}
-          className="text-black dark:text-white underline"
+          className="font-medium text-blue-600 hover:underline"
         >
           Указать другую почту
         </Link>
       </p>
 
-      <p className="text-sm text-center text-zinc-500">
+      <p className="text-sm text-center text-slate-500">
         Уже есть аккаунт?{' '}
         <Link
           href={`/auth/login?email=${encodeURIComponent(email)}`}
-          className="text-black dark:text-white underline"
+          className="font-medium text-blue-600 hover:underline"
         >
           Войти
         </Link>

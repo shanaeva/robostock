@@ -20,11 +20,15 @@ const mapObjects = {
     orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
   },
   obstacles: {
-    select: { id: true, x: true, y: true },
+    select: { id: true, x: true, y: true, quarterTurns: true },
     orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
   },
   stations: {
     select: { id: true, name: true, x: true, y: true, direction: true },
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+  },
+  platforms: {
+    select: { id: true, kind: true, x: true, y: true, quarterTurns: true },
     orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
   },
 } satisfies Prisma.WarehouseInclude;
@@ -80,6 +84,7 @@ export class WarehousesService {
       robots: warehouse.robots,
       obstacles: warehouse.obstacles,
       stations: warehouse.stations,
+      platforms: warehouse.platforms,
       createdAt: warehouse.createdAt.toISOString(),
       updatedAt: warehouse.updatedAt.toISOString(),
     };

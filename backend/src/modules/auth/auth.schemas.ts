@@ -67,6 +67,34 @@ export const resetPasswordSchema = z
   .object({ email: normalizedEmail, code, newPassword: password })
   .strict();
 
+const name = z
+  .string()
+  .trim()
+  .min(
+    NAME_MIN_LENGTH,
+    `Введите имя от ${String(NAME_MIN_LENGTH)} до ${String(NAME_MAX_LENGTH)} символов`,
+  )
+  .max(
+    NAME_MAX_LENGTH,
+    `Введите имя от ${String(NAME_MIN_LENGTH)} до ${String(NAME_MAX_LENGTH)} символов`,
+  );
+
+export const updateNameSchema = z.object({ name }).strict();
+
+export const updateEmailSchema = z.object({ email: normalizedEmail }).strict();
+
+export const updatePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1).max(PASSWORD_MAX_LENGTH),
+    newPassword: password,
+  })
+  .strict();
+
+export const confirmEmailChangeSchema = z.union([
+  z.object({ code }).strict(),
+  z.object({ password: z.string().min(1).max(PASSWORD_MAX_LENGTH) }).strict(),
+]);
+
 export function parseInput<T>(schema: z.ZodType<T>, input: unknown): T {
   const result = schema.safeParse(input);
 

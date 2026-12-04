@@ -27,15 +27,18 @@ export function ForgotPasswordForm({
 
   if (isSuccess) {
     return (
-      <div className="flex flex-col gap-4 w-full max-w-sm">
-        <h1 className="text-2xl font-semibold">Проверьте почту</h1>
-        <p className="text-zinc-600 dark:text-zinc-400">
-          Если аккаунт с адресом <strong>{getValues('email')}</strong>{' '}
+      <div className="flex flex-col gap-4">
+        <h1 className="text-2xl font-semibold text-slate-900">
+          Проверьте почту
+        </h1>
+        <p className="text-sm text-slate-500">
+          Если аккаунт с адресом{' '}
+          <strong className="text-slate-700">{getValues('email')}</strong>{' '}
           существует, мы отправили код для сброса пароля.
         </p>
         <Link
           href={`/auth/reset-password?email=${encodeURIComponent(getValues('email'))}`}
-          className="bg-black text-white rounded px-4 py-2 font-medium text-center hover:bg-zinc-800 dark:bg-white dark:text-black dark:hover:bg-zinc-200"
+          className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white text-center hover:bg-blue-700 transition-colors"
         >
           Ввести код
         </Link>
@@ -46,46 +49,46 @@ export function ForgotPasswordForm({
   return (
     <form
       onSubmit={handleSubmit((data) => forgot(data))}
-      className="flex flex-col gap-4 w-full max-w-sm"
+      className="flex flex-col gap-5"
     >
-      <h1 className="text-2xl font-semibold">Восстановление пароля</h1>
-      <p className="text-sm text-zinc-600 dark:text-zinc-400">
-        Введите email, на который зарегистрирован аккаунт.
-      </p>
+      <div className="flex flex-col gap-1">
+        <h1 className="text-2xl font-semibold text-slate-900">
+          Восстановление пароля
+        </h1>
+        <p className="text-sm text-slate-500">
+          Введите email, на который зарегистрирован аккаунт.
+        </p>
+      </div>
 
-      {errorMessage && (
-        <p className="text-sm text-red-600 dark:text-red-400">{errorMessage}</p>
-      )}
+      {errorMessage && <p className="text-sm text-red-600">{errorMessage}</p>}
 
-      <label className="flex flex-col gap-1 text-sm">
+      <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700">
         Email
         <input
           type="email"
           autoComplete="email"
           autoFocus
-          className="border rounded px-3 py-2 text-base dark:bg-zinc-900 dark:border-zinc-700"
+          className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-3 focus:ring-blue-500/15"
           {...register('email', { required: 'Введите email' })}
         />
         {errors.email && (
-          <span className="text-xs text-red-600 dark:text-red-400">
-            {errors.email.message}
-          </span>
+          <span className="text-xs text-red-600">{errors.email.message}</span>
         )}
       </label>
 
       <button
         type="submit"
         disabled={isPending}
-        className="bg-black text-white rounded px-4 py-2 font-medium hover:bg-zinc-800 disabled:opacity-50 dark:bg-white dark:text-black dark:hover:bg-zinc-200"
+        className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50 transition-colors"
       >
-        {isPending ? 'Отправляем...' : 'Отправить код'}
+        {isPending ? 'Отправляем…' : 'Отправить код'}
       </button>
 
-      <p className="text-sm text-center text-zinc-500">
+      <p className="text-sm text-center text-slate-500">
         Вспомнили пароль?{' '}
         <Link
           href="/auth/login"
-          className="text-black dark:text-white underline"
+          className="font-medium text-blue-600 hover:underline"
         >
           Войти
         </Link>

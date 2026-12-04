@@ -65,7 +65,7 @@ describe('useLogout', () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
     expect(queryClient.getQueryData(['me'])).toBeUndefined();
-    expect(push).toHaveBeenCalledWith('/');
+    expect(push).toHaveBeenCalledWith('/auth/login');
   });
 
   it('treats a 401 as a completed logout instead of an endless retry', async () => {
@@ -82,7 +82,7 @@ describe('useLogout', () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
     expect(queryClient.getQueryData(['me'])).toBeUndefined();
-    expect(push).toHaveBeenCalledWith('/');
+    expect(push).toHaveBeenCalledWith('/auth/login');
   });
 });
 

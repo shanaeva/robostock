@@ -79,7 +79,7 @@ export function useLogout() {
     // cache and navigation stay intact until the user retries successfully.
     onSuccess: () => {
       queryClient.clear();
-      router.push('/');
+      router.push('/auth/login');
     },
   });
 }

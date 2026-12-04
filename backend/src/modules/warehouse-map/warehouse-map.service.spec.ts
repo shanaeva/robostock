@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import {
   NotFoundException,
   UnprocessableEntityException,
@@ -5,7 +6,7 @@ import {
 import { Test } from '@nestjs/testing';
 import type { TestingModule } from '@nestjs/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ObjectChange } from './warehouse-map.schemas.js';
+import type { ObjectChange, ObjectOperation } from './warehouse-map.schemas.js';
 import {
   WAREHOUSE_MAP_STORAGE,
   WarehouseMapService,
@@ -34,22 +35,25 @@ const warehouse: WarehouseMapState = {
   ],
 };
 
-const createObstacle = (x: number, y: number): ObjectChange => ({
+const createObstacle = (x: number, y: number): ObjectOperation => ({
   type: 'create',
+  objectId: randomUUID(),
   objectType: 'obstacle',
   x,
   y,
 });
-const createStation = (x: number, y: number): ObjectChange => ({
+const createStation = (x: number, y: number): ObjectOperation => ({
   type: 'create',
+  objectId: randomUUID(),
   objectType: 'station',
   name: 'Station',
   x,
   y,
   direction: 'north',
 });
-const createRobot = (x: number, y: number): ObjectChange => ({
+const createRobot = (x: number, y: number): ObjectOperation => ({
   type: 'create',
+  objectId: randomUUID(),
   objectType: 'robot',
   name: 'Robot',
   x,
@@ -58,13 +62,13 @@ const createRobot = (x: number, y: number): ObjectChange => ({
 const remove = (
   objectType: 'obstacle' | 'station' | 'robot',
   objectId: string,
-): ObjectChange => ({ type: 'delete', objectType, objectId });
+): ObjectOperation => ({ type: 'delete', objectType, objectId });
 const move = (
   objectType: 'obstacle' | 'station',
   objectId: string,
   x: number,
   y: number,
-): ObjectChange => ({ type: 'move', objectType, objectId, x, y });
+): ObjectOperation => ({ type: 'move', objectType, objectId, x, y });
 
 function createStorageMock() {
   const transaction = {

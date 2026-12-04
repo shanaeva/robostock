@@ -1,5 +1,6 @@
+import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import type { ObjectChange } from './warehouse-map.schemas.js';
+import type { ObjectChange, ObjectOperation } from './warehouse-map.schemas.js';
 import {
   validateObjectChanges,
   type MapObjectSnapshot,
@@ -23,22 +24,25 @@ const makeMap = (
   objects: MapObjectSnapshot[] = snapshotObjects,
 ): WarehouseMapState => ({ width: 20, height: 20, objects });
 
-const createObstacle = (x: number, y: number): ObjectChange => ({
+const createObstacle = (x: number, y: number): ObjectOperation => ({
   type: 'create',
+  objectId: randomUUID(),
   objectType: 'obstacle',
   x,
   y,
 });
-const createStation = (x: number, y: number): ObjectChange => ({
+const createStation = (x: number, y: number): ObjectOperation => ({
   type: 'create',
+  objectId: randomUUID(),
   objectType: 'station',
   name: 'Station',
   x,
   y,
   direction: 'north',
 });
-const createRobot = (x: number, y: number): ObjectChange => ({
+const createRobot = (x: number, y: number): ObjectOperation => ({
   type: 'create',
+  objectId: randomUUID(),
   objectType: 'robot',
   name: 'Robot',
   x,
@@ -47,13 +51,13 @@ const createRobot = (x: number, y: number): ObjectChange => ({
 const remove = (
   objectType: 'obstacle' | 'station' | 'robot',
   objectId: string,
-): ObjectChange => ({ type: 'delete', objectType, objectId });
+): ObjectOperation => ({ type: 'delete', objectType, objectId });
 const move = (
   objectType: 'obstacle' | 'station',
   objectId: string,
   x: number,
   y: number,
-): ObjectChange => ({ type: 'move', objectType, objectId, x, y });
+): ObjectOperation => ({ type: 'move', objectType, objectId, x, y });
 
 const validate = (changes: ObjectChange[], map = makeMap()) =>
   validateObjectChanges(map, changes);
@@ -481,6 +485,34 @@ describe('validateObjectChanges', () => {
   });
 
   describe('batches', () => {
+    it('allows moving and deleting an object created in the same batch', () => {
+      const created = createObstacle(5, 5);
+      const changes = [
+        created,
+        move('obstacle', created.objectId, 6, 5),
+        remove('obstacle', created.objectId),
+        createStation(6, 5),
+      ];
+      expect(validate(changes)).toEqual({ valid: true, operations: changes });
+    });
+
+    it('rejects an ID already used by another object type', () => {
+      const change = { ...createObstacle(5, 5), objectId: STATION_ID };
+      expect(validate([change])).toMatchObject({
+        valid: false,
+        failure: { index: 0, reason: 'ID_ALREADY_EXISTS' },
+      });
+    });
+
+    it('rejects duplicate IDs within a batch', () => {
+      const first = createObstacle(5, 5);
+      const second = { ...createStation(6, 5), objectId: first.objectId };
+      expect(validate([first, second])).toMatchObject({
+        valid: false,
+        failure: { index: 1, reason: 'ID_ALREADY_EXISTS' },
+      });
+    });
+
     it('accepts a valid sequence of mixed operations in order', () => {
       const changes = [
         createObstacle(5, 5),

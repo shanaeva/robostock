@@ -10,6 +10,10 @@ export const API_ERROR_CODES = [
   'INVALID_CREDENTIALS',
   'INVALID_CODE',
   'INVALID_INPUT',
+  'INVALID_PASSWORD',
+  'NO_PENDING_EMAIL',
+  'EMAIL_TAKEN',
+  'TOO_MANY_ATTEMPTS',
 ] as const;
 
 export const apiErrorCodeSchema = z.enum(API_ERROR_CODES);

@@ -8,9 +8,11 @@ import {
   Plus,
   RotateCcw,
   Search,
+  User,
   Warehouse as WarehouseIcon,
   X,
 } from 'lucide-react';
+import Link from 'next/link';
 import {
   getWarehouseErrorMessage,
   defaultWarehouseListParams,
@@ -19,6 +21,7 @@ import {
   type WarehouseDataSource,
   type WarehouseListParams,
 } from '@/entities/warehouse';
+import { useGetMe } from '@/entities/user';
 import { isWarehouseDemoOwner } from '../model/demo-owner';
 import {
   WarehouseActionDialog,
@@ -30,6 +33,7 @@ import { WarehouseListControls } from './warehouse-list-controls';
 import { WarehousePagination } from './warehouse-pagination';
 
 export function WarehousesContent({ api }: { api: WarehouseDataSource }) {
+  const { data: meData } = useGetMe();
   const [params, setParams] = useState<WarehouseListParams>({
     ...defaultWarehouseListParams,
   });
@@ -151,31 +155,50 @@ export function WarehousesContent({ api }: { api: WarehouseDataSource }) {
     >
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:px-8">
-          <span className="flex size-9 items-center justify-center rounded-lg bg-blue-600 text-white">
-            <Box className="size-5" aria-hidden="true" />
-          </span>
-          <span className="text-lg font-semibold tracking-tight">
-            RoboStock
-          </span>
-          <span className="ml-4 hidden border-l border-slate-200 pl-5 text-sm text-slate-500 sm:inline">
-            Управление складами
-          </span>
-          {demoOwner && (
-            <span
-              tabIndex={0}
-              aria-describedby="warehouse-test-mode-note"
-              className="group relative ml-auto shrink-0 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800 outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2"
-            >
-              Тестовый режим
-              <span
-                id="warehouse-test-mode-note"
-                role="tooltip"
-                className="pointer-events-none absolute right-0 top-full z-20 mt-2 hidden w-52 rounded-md bg-slate-900 px-3 py-2 text-left text-xs font-normal leading-5 text-white shadow-lg group-hover:block group-focus:block"
-              >
-                Реальные права пока не подключены
-              </span>
+          <Link
+            href="/warehouses"
+            className="flex items-center gap-3 hover:opacity-80 transition-opacity"
+          >
+            <span className="flex size-9 items-center justify-center rounded-lg bg-blue-600 text-white">
+              <Box className="size-5" aria-hidden="true" />
             </span>
-          )}
+            <span className="text-lg font-semibold tracking-tight">
+              RoboStock
+            </span>
+          </Link>
+          <Link
+            href="/warehouses"
+            className="ml-4 hidden border-l border-slate-200 pl-5 text-sm text-slate-500 hover:text-slate-900 transition-colors sm:inline"
+          >
+            Склады
+          </Link>
+          <div className="ml-auto flex items-center gap-3">
+            {demoOwner && (
+              <span
+                tabIndex={0}
+                aria-describedby="warehouse-test-mode-note"
+                className="group relative shrink-0 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800 outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2"
+              >
+                Тестовый режим
+                <span
+                  id="warehouse-test-mode-note"
+                  role="tooltip"
+                  className="pointer-events-none absolute right-0 top-full z-20 mt-2 hidden w-52 rounded-md bg-slate-900 px-3 py-2 text-left text-xs font-normal leading-5 text-white shadow-lg group-hover:block group-focus:block"
+                >
+                  Реальные права пока не подключены
+                </span>
+              </span>
+            )}
+            {meData?.user && (
+              <Link
+                href="/profile"
+                className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors"
+              >
+                <User className="size-4 shrink-0" aria-hidden="true" />
+                <span className="hidden sm:inline">{meData.user.name}</span>
+              </Link>
+            )}
+          </div>
         </div>
       </header>
 
@@ -264,7 +287,8 @@ export function WarehousesContent({ api }: { api: WarehouseDataSource }) {
               id="warehouse-screen-note"
               className="text-xs leading-5 text-slate-500"
             >
-              Экран склада ещё в разработке. Открытие станет доступно позже.
+              Редактор открывает склады с сервера. Сохранение изменений карты
+              пока не подключено.
             </p>
           </div>
         </section>

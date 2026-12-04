@@ -2,6 +2,10 @@
   "name": "robostock",
   "private": true,
   "packageManager": "pnpm@12.18.0",
+  "engines": {
+    "node": ">=24.21.0",
+    "pnpm": ">=12.18.0 <13"
+  },
   "scripts": {
     "prepare": "husky",
     "start": "docker compose up -d && concurrently -k -n be,fe \"pnpm --filter backend start:dev\" \"pnpm --filter frontend dev\"",

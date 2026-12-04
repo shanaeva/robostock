@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { Server } from 'node:http';
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { INestApplication } from '@nestjs/common';
@@ -12,7 +13,6 @@ import {
   expect,
   it,
 } from 'vitest';
-import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/configure-app.js';
 import { hashPassword } from '../src/modules/auth/auth.crypto.js';
 import { warehouseDetailsSchema } from '../src/modules/warehouses/warehouses.schemas.js';
@@ -22,7 +22,7 @@ describe('Warehouse map API with PostgreSQL', () => {
   const ownerEmail = 'map-owner@example.com';
   const otherEmail = 'map-other@example.com';
   const password = 'test-password-123';
-  const empty = { obstacles: [], stations: [], robots: [] };
+  const empty = { obstacles: [], stations: [], robots: [], platforms: [] };
   let app: INestApplication<Server> | undefined;
   let prisma: PrismaService;
   let server: Server;
@@ -65,7 +65,13 @@ describe('Warehouse map API with PostgreSQL', () => {
       .send({ changes });
 
   const obstacle = (x: number, y: number) =>
-    ({ type: 'create', objectType: 'obstacle', x, y }) as const;
+    ({
+      type: 'create',
+      objectId: randomUUID(),
+      objectType: 'obstacle',
+      x,
+      y,
+    }) as const;
   const station = (
     x: number,
     y: number,
@@ -74,6 +80,7 @@ describe('Warehouse map API with PostgreSQL', () => {
   ) =>
     ({
       type: 'create',
+      objectId: randomUUID(),
       objectType: 'station',
       name,
       x,
@@ -81,7 +88,14 @@ describe('Warehouse map API with PostgreSQL', () => {
       direction,
     }) as const;
   const robot = (x: number, y: number, name = 'Robot') =>
-    ({ type: 'create', objectType: 'robot', name, x, y }) as const;
+    ({
+      type: 'create',
+      objectId: randomUUID(),
+      objectType: 'robot',
+      name,
+      x,
+      y,
+    }) as const;
 
   const snapshot = async () => {
     const query = {
@@ -93,6 +107,7 @@ describe('Warehouse map API with PostgreSQL', () => {
       obstacles: await prisma.obstacle.findMany(query),
       stations: await prisma.station.findMany(query),
       robots: await prisma.robot.findMany(query),
+      platforms: await prisma.platform.findMany(query),
     };
   };
   const objectsAt = async (x: number, y: number) => {
@@ -101,6 +116,7 @@ describe('Warehouse map API with PostgreSQL', () => {
       prisma.obstacle.count({ where }),
       prisma.station.count({ where }),
       prisma.robot.count({ where }),
+      prisma.platform.count({ where }),
     ]);
 
     return counts.reduce((sum, count) => sum + count, 0);
@@ -122,6 +138,8 @@ describe('Warehouse map API with PostgreSQL', () => {
 
   beforeAll(async () => {
     process.env.AUTH_RATE_LIMIT_ENABLED = 'false';
+    // ConfigModule captures environment values when AppModule is imported.
+    const { AppModule } = await import('../src/app.module.js');
     const testingModule = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
@@ -233,6 +251,182 @@ describe('Warehouse map API with PostgreSQL', () => {
     });
   });
 
+  describe('extended editor operations', () => {
+    it.each(['receiving', 'shipping'] as const)(
+      'creates, rotates, moves and deletes a %s platform',
+      async (objectType) => {
+        const objectId = randomUUID();
+        await patchMap(owner, [
+          { type: 'create', objectType, objectId, x: 1, y: 2, quarterTurns: 1 },
+        ]).expect(204);
+        expect((await getMap()).platforms).toEqual([
+          { id: objectId, kind: objectType, x: 1, y: 2, quarterTurns: 1 },
+        ]);
+        await patchMap(owner, [
+          { type: 'move', objectType, objectId, x: 3, y: 4 },
+          { type: 'rotate', objectType, objectId, quarterTurns: 3 },
+        ]).expect(204);
+        expect((await getMap()).platforms).toEqual([
+          { id: objectId, kind: objectType, x: 3, y: 4, quarterTurns: 3 },
+        ]);
+        await patchMap(owner, [
+          { type: 'delete', objectType, objectId },
+        ]).expect(204);
+        expect((await getMap()).platforms).toEqual([]);
+      },
+    );
+
+    it('rotates a station and four surrounding robots with stable IDs', async () => {
+      const charger = station(5, 5);
+      const cells = [
+        [5, 4],
+        [6, 5],
+        [5, 6],
+        [4, 5],
+      ] as const;
+      const robots = cells.map(([x, y]) => robot(x, y));
+      await patchMap(owner, [charger, ...robots]).expect(204);
+      const moves = robots.map((r, i) => {
+        const [x, y] = cells[(i + 1) % 4] ?? cells[0];
+
+        return { objectType: 'robot', objectId: r.objectId, x, y };
+      });
+      await patchMap(owner, [
+        {
+          type: 'rotate',
+          objectType: 'station',
+          objectId: charger.objectId,
+          direction: 'east',
+        },
+        { type: 'moveGroup', moves },
+      ]).expect(204);
+      const map = await getMap();
+      expect(map.stations).toMatchObject([
+        { id: charger.objectId, direction: 'east' },
+      ]);
+      for (const move of moves) {
+        expect(map.robots.find((r) => r.id === move.objectId)).toMatchObject({
+          x: move.x,
+          y: move.y,
+        });
+      }
+    });
+
+    it('translates a station with a robot into the previous robot cell', async () => {
+      const s = station(5, 5);
+      const r = robot(5, 6);
+      await patchMap(owner, [
+        s,
+        r,
+        {
+          type: 'moveGroup',
+          moves: [
+            { objectType: 'station', objectId: s.objectId, x: 5, y: 6 },
+            { objectType: 'robot', objectId: r.objectId, x: 5, y: 7 },
+          ],
+        },
+      ]).expect(204);
+      expect((await getMap()).robots).toMatchObject([
+        { id: r.objectId, x: 5, y: 7 },
+      ]);
+    });
+
+    it('exchanges platform cells and persists obstacle orientation', async () => {
+      const a = randomUUID();
+      const b = randomUUID();
+      const rack = obstacle(3, 3);
+      await patchMap(owner, [
+        { type: 'create', objectType: 'receiving', objectId: a, x: 1, y: 1 },
+        { type: 'create', objectType: 'shipping', objectId: b, x: 2, y: 1 },
+        rack,
+        {
+          type: 'rotate',
+          objectType: 'obstacle',
+          objectId: rack.objectId,
+          quarterTurns: 2,
+        },
+        {
+          type: 'moveGroup',
+          moves: [
+            { objectType: 'receiving', objectId: a, x: 2, y: 1 },
+            { objectType: 'shipping', objectId: b, x: 1, y: 1 },
+          ],
+        },
+      ]).expect(204);
+      const map = await getMap();
+      expect(map.obstacles).toMatchObject([
+        { id: rack.objectId, quarterTurns: 2 },
+      ]);
+      expect(map.platforms.find((p) => p.id === a)).toMatchObject({
+        x: 2,
+        y: 1,
+        quarterTurns: 0,
+      });
+      expect(map.platforms.find((p) => p.id === b)).toMatchObject({
+        x: 1,
+        y: 1,
+      });
+    });
+
+    it('rolls back a group when a later database write fails', async () => {
+      const a = obstacle(1, 1);
+      const b = obstacle(2, 1);
+      await patchMap(owner, [a, b]).expect(204);
+      const foreign = await prisma.warehouse.create({
+        data: { ownerId, name: 'Foreign map', width: 10, height: 10 },
+      });
+      const collision = await prisma.platform.create({
+        data: { warehouseId: foreign.id, kind: 'shipping', x: 1, y: 1 },
+      });
+      const before = await snapshot();
+      const timestamp = await updatedAt();
+      await patchMap(owner, [
+        {
+          type: 'moveGroup',
+          moves: [
+            { objectType: 'obstacle', objectId: a.objectId, x: 2, y: 1 },
+            { objectType: 'obstacle', objectId: b.objectId, x: 1, y: 1 },
+          ],
+        },
+        {
+          type: 'create',
+          objectType: 'shipping',
+          objectId: collision.id,
+          x: 3,
+          y: 3,
+        },
+      ]).expect(409);
+      expect(await snapshot()).toEqual(before);
+      expect(await updatedAt()).toBe(timestamp);
+    });
+
+    it('rejects platform collisions, wrong kinds and unauthorized group moves', async () => {
+      const objectId = randomUUID();
+      await patchMap(owner, [
+        { type: 'create', objectType: 'receiving', objectId, x: 1, y: 1 },
+      ]).expect(204);
+      await patchMap(owner, [obstacle(1, 1)]).expect(422);
+      await patchMap(owner, [
+        { type: 'rotate', objectType: 'shipping', objectId, quarterTurns: 1 },
+      ]).expect(404);
+      await patchMap(owner, [
+        {
+          type: 'moveGroup',
+          moves: [
+            { objectType: 'receiving', objectId: randomUUID(), x: 2, y: 2 },
+          ],
+        },
+      ]).expect(404);
+      const other = await login(otherEmail);
+      await patchMap(other, [
+        {
+          type: 'moveGroup',
+          moves: [{ objectType: 'receiving', objectId, x: 2, y: 2 }],
+        },
+      ]).expect(404);
+    });
+  });
+
   describe('editor workflow', () => {
     it('creates, reads, moves and deletes objects using ids from GET', async () => {
       const created = await owner.agent
@@ -257,7 +451,9 @@ describe('Warehouse map API with PostgreSQL', () => {
       }
       expect(map).toMatchObject({ id, ownerId, width: 30, height: 15 });
       // Exact equality: no internal columns may leak into the response.
-      expect(map.obstacles).toEqual([{ id: o.id, x: 29, y: 14 }]);
+      expect(map.obstacles).toEqual([
+        { id: o.id, x: 29, y: 14, quarterTurns: 0 },
+      ]);
       expect(map.stations).toEqual([
         { id: s.id, name: 'Charger', x: 5, y: 5, direction: 'north' },
       ]);
@@ -272,7 +468,9 @@ describe('Warehouse map API with PostgreSQL', () => {
         id,
       ).expect(204);
       const moved = await getMap(id);
-      expect(moved.obstacles).toEqual([{ id: o.id, x: 2, y: 3 }]);
+      expect(moved.obstacles).toEqual([
+        { id: o.id, x: 2, y: 3, quarterTurns: 0 },
+      ]);
       expect(moved.stations).toMatchObject([{ id: s.id, x: 4, y: 6 }]);
       expect(moved.robots).toEqual(map.robots);
 
@@ -481,7 +679,7 @@ describe('Warehouse map API with PostgreSQL', () => {
       },
     );
 
-    it('rejects robot movement with 400 and keeps the robot in place', async () => {
+    it('moves a robot while preserving adjacency', async () => {
       await patchMap(owner, [station(5, 5), robot(5, 6)]).expect(204);
       const { robots } = await getMap();
 
@@ -494,10 +692,12 @@ describe('Warehouse map API with PostgreSQL', () => {
           x: 5,
           y: 4,
         },
-      ]).expect(400);
+      ]).expect(204);
 
-      expect((await getMap()).robots).toEqual(robots);
-      expect(await objectsAt(1, 1)).toBe(0);
+      expect((await getMap()).robots).toEqual(
+        robots.map((r) => ({ ...r, y: 4 })),
+      );
+      expect(await objectsAt(1, 1)).toBe(1);
     });
 
     it('forbids deleting a station next to a robot and rolls back', async () => {

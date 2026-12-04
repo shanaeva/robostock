@@ -75,10 +75,6 @@ export class HttpExceptionFilter implements ExceptionFilter {
       return 'Internal server error';
     }
 
-    if (status === 400) {
-      return 'Некорректный JSON, параметры запроса или структура changes.';
-    }
-
     const response = exception.getResponse();
 
     if (typeof response === 'string') {
@@ -92,7 +88,19 @@ export class HttpExceptionFilter implements ExceptionFilter {
     const details: unknown = response.message;
 
     if (typeof details === 'string') {
-      return details;
+      if (status !== 400) {
+        return details;
+      }
+
+      // For 400s: pass through the message only for whitelisted codes so the
+      // client can show a meaningful error (e.g. "Неверный пароль.").
+      // Unknown 400s (raw validation noise) get a generic fallback.
+      const code = 'code' in response ? response.code : undefined;
+      const whitelisted = apiErrorCodeSchema.safeParse(code).success;
+
+      return whitelisted
+        ? details
+        : 'Некорректный JSON, параметры запроса или структура changes.';
     }
 
     if (Array.isArray(details)) {

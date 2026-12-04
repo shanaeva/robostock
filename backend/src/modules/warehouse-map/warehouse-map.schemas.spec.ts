@@ -7,9 +7,16 @@ import {
 
 const ID = '33333333-3333-4333-8333-333333333333';
 
-const createObstacle = { type: 'create', objectType: 'obstacle', x: 1, y: 2 };
+const createObstacle = {
+  type: 'create',
+  objectId: ID,
+  objectType: 'obstacle',
+  x: 1,
+  y: 2,
+};
 const createStation = {
   type: 'create',
+  objectId: ID,
   objectType: 'station',
   name: 'Station 1',
   x: 3,
@@ -18,6 +25,7 @@ const createStation = {
 };
 const createRobot = {
   type: 'create',
+  objectId: ID,
   objectType: 'robot',
   name: 'Robot 1',
   x: 5,
@@ -32,6 +40,17 @@ const moveObstacle = {
 };
 
 describe('objectChangeSchema', () => {
+  it.each([createObstacle, createStation, createRobot])(
+    'requires a valid client objectId for creation (%#)',
+    (change) => {
+      for (const objectId of [undefined, null, 'invalid']) {
+        expect(
+          objectChangeSchema.safeParse({ ...change, objectId }).success,
+        ).toBe(false);
+      }
+      expect(objectChangeSchema.parse(change)).toEqual(change);
+    },
+  );
   it.each([
     createObstacle,
     createStation,
@@ -41,11 +60,12 @@ describe('objectChangeSchema', () => {
     { type: 'delete', objectType: 'robot', objectId: ID },
     moveObstacle,
     { ...moveObstacle, objectType: 'station' },
+    { ...moveObstacle, objectType: 'robot' },
   ])('accepts a valid operation (%#)', (input) => {
     expect(objectChangeSchema.parse(input)).toEqual(input);
   });
 
-  it.each(['robot', 'wall'])('rejects moving a %s', (objectType) => {
+  it.each(['wall'])('rejects moving a %s', (objectType) => {
     expect(
       objectChangeSchema.safeParse({ ...moveObstacle, objectType }).success,
     ).toBe(false);
@@ -69,13 +89,27 @@ describe('objectChangeSchema', () => {
 
   it.each([
     { objectType: 'obstacle', x: 1, y: 2 },
-    { type: 'create', x: 1, y: 2 },
-    { type: 'create', objectType: 'obstacle', y: 2 },
-    { type: 'create', objectType: 'obstacle', x: 1 },
-    { type: 'create', objectType: 'station', x: 1, y: 2, direction: 'north' },
-    { type: 'create', objectType: 'station', name: 'S', x: 1, y: 2 },
-    { type: 'create', objectType: 'robot', name: 'R', x: 1 },
-    { type: 'create', objectType: 'robot', x: 1, y: 2 },
+    { type: 'create', objectId: ID, x: 1, y: 2 },
+    { type: 'create', objectId: ID, objectType: 'obstacle', y: 2 },
+    { type: 'create', objectId: ID, objectType: 'obstacle', x: 1 },
+    {
+      type: 'create',
+      objectId: ID,
+      objectType: 'station',
+      x: 1,
+      y: 2,
+      direction: 'north',
+    },
+    {
+      type: 'create',
+      objectId: ID,
+      objectType: 'station',
+      name: 'S',
+      x: 1,
+      y: 2,
+    },
+    { type: 'create', objectId: ID, objectType: 'robot', name: 'R', x: 1 },
+    { type: 'create', objectId: ID, objectType: 'robot', x: 1, y: 2 },
     { type: 'delete', objectId: ID },
     { type: 'delete', objectType: 'robot' },
     { type: 'move', objectType: 'obstacle', objectId: ID, x: 1 },

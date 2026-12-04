@@ -4,6 +4,7 @@ import {
   Get,
   HttpCode,
   Inject,
+  Patch,
   Post,
   Req,
   Res,
@@ -32,6 +33,10 @@ import {
   registerSchema,
   resendVerificationSchema,
   resetPasswordSchema,
+  confirmEmailChangeSchema,
+  updateEmailSchema,
+  updateNameSchema,
+  updatePasswordSchema,
   verifyEmailSchema,
 } from './auth.schemas.js';
 import { AuthService } from './auth.service.js';
@@ -163,6 +168,53 @@ export class AuthController {
     clearCredentials(response, this.nodeEnv);
 
     return result;
+  }
+
+  @Patch('name')
+  @HttpCode(200)
+  @UseGuards(AuthGuard)
+  updateName(@Req() request: AuthenticatedRequest, @Body() body: unknown) {
+    const { name } = parseInput(updateNameSchema, body);
+
+    return this.auth.updateName(request.auth?.user.id ?? '', name);
+  }
+
+  @Patch('email')
+  @HttpCode(200)
+  @UseGuards(AuthGuard)
+  updateEmail(@Req() request: AuthenticatedRequest, @Body() body: unknown) {
+    const { email } = parseInput(updateEmailSchema, body);
+
+    return this.auth.updateEmail(request.auth?.user.id ?? '', email);
+  }
+
+  @Patch('password')
+  @HttpCode(200)
+  @UseGuards(AuthGuard)
+  updatePassword(@Req() request: AuthenticatedRequest, @Body() body: unknown) {
+    const { currentPassword, newPassword } = parseInput(
+      updatePasswordSchema,
+      body,
+    );
+
+    return this.auth.updatePassword(
+      request.auth?.user.id ?? '',
+      currentPassword,
+      newPassword,
+      request.auth?.sessionId ?? '',
+    );
+  }
+
+  @Post('confirm-email')
+  @HttpCode(200)
+  @UseGuards(AuthGuard)
+  confirmEmailChange(
+    @Req() request: AuthenticatedRequest,
+    @Body() body: unknown,
+  ) {
+    const input = parseInput(confirmEmailChangeSchema, body);
+
+    return this.auth.confirmEmailChange(request.auth?.user.id ?? '', input);
   }
 
   @Post('forgot-password')

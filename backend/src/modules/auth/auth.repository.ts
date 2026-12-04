@@ -83,6 +83,13 @@ export class AuthRepository {
     });
   }
 
+  revokeOtherUserSessions(userId: string, keepSessionId: string) {
+    return this.prisma.session.updateMany({
+      where: { userId, revokedAt: null, id: { not: keepSessionId } },
+      data: { revokedAt: new Date() },
+    });
+  }
+
   findSessionWithUser(sessionId: string) {
     return this.prisma.session.findUnique({
       where: { id: sessionId },
@@ -143,6 +150,51 @@ export class AuthRepository {
     return this.prisma.user.update({
       where: { id: userId },
       data: { passwordHash, verifiedAt: new Date() },
+    });
+  }
+
+  updateName(userId: string, name: string) {
+    return this.prisma.user.update({
+      where: { id: userId },
+      data: { name },
+    });
+  }
+
+  updateEmail(userId: string, email: string) {
+    return this.prisma.user.update({
+      where: { id: userId },
+      data: { email, verifiedAt: null },
+    });
+  }
+
+  setPendingEmail(userId: string, pendingEmail: string) {
+    return this.prisma.user.update({
+      where: { id: userId },
+      data: { pendingEmail },
+    });
+  }
+
+  confirmEmailChange(userId: string, newEmail: string) {
+    return this.prisma.user.update({
+      where: { id: userId },
+      data: { email: newEmail, pendingEmail: null, verifiedAt: new Date() },
+    });
+  }
+
+  findUserByEmailOrPendingEmail(email: string, excludeId: string) {
+    return this.prisma.user.findFirst({
+      where: {
+        OR: [{ email }, { pendingEmail: email }],
+        id: { not: excludeId },
+      },
+      select: { id: true },
+    });
+  }
+
+  findUserByEmailExcluding(email: string, excludeId: string) {
+    return this.prisma.user.findFirst({
+      where: { email, id: { not: excludeId } },
+      select: { id: true },
     });
   }
 
