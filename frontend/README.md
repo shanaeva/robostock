@@ -126,3 +126,68 @@ export { HomePage as default } from '@/_pages/home';
 слой из нижнего или один срез из другого на том же слое. Внутри среза используем
 относительные импорты. В `shared` размещаем общий код без логики конкретного
 предметного сценария.
+
+## Проверки
+
+Все команды выполняются из корня репозитория:
+
+```bash
+pnpm --filter frontend test
+pnpm exec prettier --check frontend/src frontend/README.md frontend/vitest.config.mjs
+pnpm --filter frontend fsd:check
+pnpm --filter frontend lint
+pnpm --filter frontend exec next typegen
+pnpm --filter frontend exec tsc --noEmit --incremental false
+pnpm --filter frontend build
+```
+
+Тесты фронтенда запускаются через собственную команду `test`, как и в CI.
+Конфигурация `vitest.config.mjs` поддерживает тот же псевдоним `@/`, что и TypeScript.
+Перед сборкой остановите сервер разработки фронтенда.
+
+Steiger проверяет архитектуру FSD с рекомендуемыми правилами, включая ограничения
+импортов и публичные API. FSD-проверка также выполняется перед коммитом и в CI.
+
+В версии плагина 0.8.2 правило `fsd/typo-in-layer-name` ошибочно считает `_pages`
+опечаткой. Оно отключено только для `src/_pages/**`; остальные правила для этого
+слоя остаются включёнными.
+
+`fsd/insignificant-slice` временно отключено на этапе разработки срезов.
+Ограничения импортов и публичных API остаются ошибками. Каталог `src/app/**`
+исключён из проверки Steiger, поэтому тонкость маршрутов проверяем на ревью.
+
+## Storybook
+
+Каталог компонентов `frontend/src/shared/ui` запускается отдельно от приложения.
+Команды выполняются из корня репозитория.
+
+```sh
+pnpm --filter frontend storybook        # http://localhost:6006
+pnpm --filter frontend build-storybook  # frontend/build/storybook
+```
+
+### Тесты компонентов и доступности
+
+```sh
+pnpm --filter frontend exec playwright install chromium --only-shell
+pnpm --filter frontend test:storybook
+pnpm --filter frontend test:storybook:coverage
+```
+
+Vitest запускает истории в Chromium. Функции `play` проверяют взаимодействия,
+а axe проверяет доступность и завершает тест ошибкой при нарушениях.
+В интерфейсе Storybook результаты доступны в панелях **Interactions** и
+**Accessibility**. HTML-отчёт о покрытии компонентов находится в
+`frontend/coverage/storybook/index.html`.
+
+### Публикация и визуальные тесты
+
+CI проверяет истории для PR в `main` и после слияния и сохраняет сборку и отчёт как артефакты
+`storybook` и `storybook-coverage`. Чтобы CI также публиковал превью и запускал
+визуальные тесты, подключите репозиторий к проекту Chromatic и добавьте
+`CHROMATIC_PROJECT_TOKEN` в секреты GitHub Actions. Ссылка на опубликованное
+превью появится в сводке запуска CI. Первую эталонную сборку и
+ожидаемые изменения проверяет команда в Chromatic.
+
+Для ручного запуска визуальных тестов откройте вкладку **Visual Tests** в
+локальном Storybook, войдите в Chromatic и выберите тот же проект.
