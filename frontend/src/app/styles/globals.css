@@ -1,26 +1,76 @@
 @import 'tailwindcss';
 
 :root {
-  --background: #ffffff;
+  --success: #14532d;
+  --success-surface: #dcfce7;
+  --success-border: #86efac;
+  --warning: #713f12;
+  --warning-surface: #fef9c3;
+  --warning-border: #fde047;
+  --info: #0c4a6e;
+  --info-surface: #e0f2fe;
+  --info-border: #7dd3fc;
+
+  --background: #f5f5f5;
   --foreground: #171717;
+  --card: #ffffff;
+  --card-foreground: #171717;
+  --primary: #0f766e;
+  --primary-border: #115e59;
+  --primary-hover: var(--primary-border);
+  --destructive-hover: #991b1b;
+  --destructive-muted: #fee2e2;
+  --placeholder: #737373;
+  --inverse: #171717;
+  --inverse-foreground: #ffffff;
+  --primary-foreground: #ffffff;
+  --muted: #f5f5f5;
+  --muted-foreground: #404040;
+  --border: #e5e5e5;
+  --input: #d4d4d4;
+  --ring: var(--primary);
+  --destructive: #b91c1c;
 }
 
 @theme inline {
+  --color-success: var(--success);
+  --color-success-surface: var(--success-surface);
+  --color-success-border: var(--success-border);
+  --color-warning: var(--warning);
+  --color-warning-surface: var(--warning-surface);
+  --color-warning-border: var(--warning-border);
+  --color-info: var(--info);
+  --color-info-surface: var(--info-surface);
+  --color-info-border: var(--info-border);
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-primary: var(--primary);
+  --color-primary-border: var(--primary-border);
+  --color-primary-hover: var(--primary-hover);
+  --color-destructive-hover: var(--destructive-hover);
+  --color-destructive-muted: var(--destructive-muted);
+  --color-placeholder: var(--placeholder);
+  --color-inverse: var(--inverse);
+  --color-inverse-foreground: var(--inverse-foreground);
+  --radius-control: 10px;
+  --radius-field: 8px;
+  --radius-surface: 14px;
+  --color-primary-foreground: var(--primary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-destructive: var(--destructive);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
 }

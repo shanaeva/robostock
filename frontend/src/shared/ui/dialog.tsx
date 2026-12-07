@@ -19,11 +19,11 @@ export function DialogContent({
 }) {
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-slate-950/35" />
+      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-inverse/35" />
       <DialogPrimitive.Content
         lang="ru"
         className={cn(
-          'fixed left-1/2 top-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 gap-5 overflow-y-auto rounded-xl border border-slate-200 bg-white p-6 font-sans text-slate-950 shadow-lg outline-none',
+          'fixed left-1/2 top-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 gap-5 overflow-y-auto rounded-surface border border-border bg-card p-6 font-sans text-foreground shadow-lg outline-none',
           className,
         )}
         {...props}
@@ -31,7 +31,7 @@ export function DialogContent({
         {children}
         <DialogPrimitive.Close
           disabled={closeDisabled}
-          className="absolute right-4 top-4 rounded p-1 text-slate-500 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:opacity-40"
+          className="absolute right-4 top-4 rounded p-1 text-muted-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-40"
           aria-label="Закрыть диалог"
         >
           <X className="size-4" aria-hidden="true" />
@@ -72,7 +72,10 @@ export function DialogDescription({
 }: ComponentProps<typeof DialogPrimitive.Description>) {
   return (
     <DialogPrimitive.Description
-      className={cn('break-words text-sm leading-6 text-slate-500', className)}
+      className={cn(
+        'break-words text-sm leading-6 text-muted-foreground',
+        className,
+      )}
       {...props}
     />
   );

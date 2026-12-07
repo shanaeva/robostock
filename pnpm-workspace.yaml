@@ -7,6 +7,12 @@ saveExact: true
 strictPeerDependencies: true
 enablePrePostScripts: true
 
+# Vitest re-exports this optional browser provider when it is resolvable.
+# Keep it out of the shared hoist so Node-only packages do not load DOM types.
+hoistPattern:
+  - '*'
+  - '!@vitest/browser-playwright'
+
 allowBuilds:
   '@prisma/engines': true
   '@scarf/scarf': false
@@ -16,3 +22,14 @@ allowBuilds:
   prisma: true
   sharp: false
   unrs-resolver: false
+minimumReleaseAgeExclude:
+  - '@storybook/addon-docs@11.0.0'
+  - '@storybook/builder-vite@11.0.0'
+  - '@storybook/nextjs-vite@11.0.0'
+  - '@storybook/react-vite@11.0.0'
+  - '@storybook/react@11.0.0'
+  - storybook@11.0.0
+  - vite-plugin-storybook-nextjs@11.0.0
+  - '@chromatic-com/storybook@5.6.1'
+  - '@storybook/addon-a11y@11.0.0'
+  - '@storybook/addon-vitest@11.0.0'
