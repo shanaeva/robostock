@@ -112,7 +112,9 @@ pnpm format:check
   добавлен позже: до этого CLI не запускай и `components.json` не создавай.
   Нужен новый примитив — добавь по тому же образцу вручную; после подключения
   shadcn используй его CLI и обнови этот раздел.
-- Иконки — `lucide-react`. Цвета в существующем коде — палитра blue/slate; держись её.
+- Иконки — `lucide-react`. Экраны аутентификации используют семантические токены
+  из `app/styles/globals.css`, например `bg-background`, `bg-card`, `bg-primary`
+  и `text-destructive`.
 - Доступность: у полей `label`, у кнопок-иконок `aria-label`, диалоги на Radix.
 
 ## Формы и валидация
@@ -121,8 +123,9 @@ pnpm format:check
   сущности, если переиспользуется (`warehouseCreateSchema`). Типы значений —
   `z.infer<typeof schema>`.
 - `zodResolver` из `@hookform/resolvers/zod` используют формы `features/manage-warehouse`
-  — это образец для новых форм. Формы `features/auth` работают без resolver
-  (правила проверяет бэкенд); не переписывай их без задачи.
+  — это образец для новых форм. В `features/auth` правила полей задаются через
+  `register` React Hook Form, клиентские ошибки отображаются рядом с полями
+  через `formState.errors`. Бэкенд проверяет входные данные независимо.
 - Сообщения валидации — на русском («Введите email»). Правила (длина имени 1–100,
   размеры 1–500) бери из констант `entities/warehouse/model/constants.ts`, а не
   дублируй числа.
@@ -133,14 +136,15 @@ pnpm format:check
 
 ## Тестирование
 
-- Vitest, окружение `node`; файлы `src/**/*.test.{ts,mjs}` рядом с кодом;
+- Vitest, окружение по умолчанию `node`; файлы `src/**/*.test.{ts,mjs}` рядом с кодом;
   алиас `@/` настроен в `vitest.config.mjs`. Запуск: `pnpm --filter frontend test`.
 - Существующие тесты — логика и API-слой (`safe-redirect`, `client`, `http-api`,
   MSW-интеграция, хуки). Для HTTP используй MSW (`server.use(...)` для ошибок и
   пустых ответов, сброс обработчиков после каждого теста).
-- `@testing-library/react` и `jsdom` в devDependencies, но тестов компонентов и
-  настройки `environment: 'jsdom'` в проекте **пока нет**. Нужен тест компонента —
-  включи jsdom для конкретного файла и скажи об этом в PR; e2e-тестов фронтенда нет.
+- Тесты формы входа в `features/auth/ui/login-form.test.ts` используют
+  `@testing-library/react` и включают jsdom для этого файла через
+  `@vitest-environment jsdom`. Для новых unit-тестов компонентов включай jsdom
+  на уровне файла.
 - Новая логика (схемы, хуки, адаптеры, обработка ошибок) — с тестами. Чисто
   визуальные правки тестами не покрыты; проверь вручную в `pnpm --filter frontend dev`.
 

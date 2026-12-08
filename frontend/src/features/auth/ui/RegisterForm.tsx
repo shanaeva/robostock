@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { getErrorMessage, useRegister } from '../model';
+import { authButton, authInput, authLink, emailPattern } from './auth-controls';
 
 type FormValues = {
   name: string;
@@ -43,12 +44,10 @@ export function RegisterForm({
   if (isSuccess) {
     return (
       <div className="flex flex-col gap-4">
-        <h1 className="text-2xl font-semibold text-slate-900">
-          Проверьте почту
-        </h1>
-        <p className="text-sm text-slate-500">
+        <h1 className="text-2xl leading-8 font-semibold">Проверьте почту</h1>
+        <p className="text-sm leading-5 text-muted-foreground">
           Мы отправили код подтверждения на{' '}
-          <strong className="text-slate-700">{getValues('email')}</strong>.
+          <strong className="text-foreground">{getValues('email')}</strong>.
           Проверьте входящие и введите код на следующей странице.
         </p>
       </div>
@@ -57,19 +56,32 @@ export function RegisterForm({
 
   return (
     <form
+      noValidate
       onSubmit={handleSubmit((data) => registerUser(data))}
-      className="flex flex-col gap-5"
+      className="flex flex-col gap-4"
     >
-      <h1 className="text-2xl font-semibold text-slate-900">Регистрация</h1>
+      <div className="flex flex-col gap-3">
+        <h1 className="text-2xl leading-8 font-semibold">Регистрация</h1>
+        <p className="text-sm leading-none font-medium text-muted-foreground">
+          Создайте аккаунт, чтобы управлять складами
+        </p>
+      </div>
 
-      {errorMessage && <p className="text-sm text-red-600">{errorMessage}</p>}
+      {errorMessage && (
+        <p role="alert" className="text-sm text-destructive">
+          {errorMessage}
+        </p>
+      )}
 
-      <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700">
+      <label className="flex flex-col gap-2 text-sm leading-none font-medium">
         Имя
         <input
           type="text"
           autoComplete="name"
-          className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-3 focus:ring-blue-500/15"
+          placeholder="Иван Иванов"
+          className={authInput}
+          aria-invalid={Boolean(errors.name)}
+          aria-describedby={errors.name ? 'name-error' : undefined}
           {...register('name', {
             required: 'Введите имя',
             minLength: { value: 2, message: 'Имя от 2 до 80 символов' },
@@ -77,32 +89,46 @@ export function RegisterForm({
           })}
         />
         {errors.name && (
-          <span className="text-xs text-red-600">{errors.name.message}</span>
+          <span
+            id="name-error"
+            role="alert"
+            className="text-xs text-destructive"
+          >
+            {errors.name.message}
+          </span>
         )}
       </label>
 
-      <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700">
+      <label className="flex flex-col gap-2 text-sm leading-none font-medium">
         Email
         <input
           type="email"
           autoComplete="email"
-          className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-3 focus:ring-blue-500/15"
-          {...register('email', { required: 'Введите email' })}
+          placeholder="name@example.com"
+          className={authInput}
+          aria-invalid={Boolean(errors.email)}
+          aria-describedby={errors.email ? 'email-error' : undefined}
+          {...register('email', {
+            required: 'Введите email',
+            pattern: emailPattern,
+          })}
         />
         {errors.email && (
-          <span className="text-xs text-red-600">{errors.email.message}</span>
+          <span
+            id="email-error"
+            role="alert"
+            className="text-xs text-destructive"
+          >
+            {errors.email.message}
+          </span>
         )}
       </label>
 
-      <button
-        type="submit"
-        disabled={isPending}
-        className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50 transition-colors"
-      >
+      <button type="submit" disabled={isPending} className={authButton}>
         {isPending ? 'Создаём аккаунт…' : 'Зарегистрироваться'}
       </button>
 
-      <p className="text-sm text-center text-slate-500">
+      <p className="text-center text-sm leading-none font-medium text-muted-foreground">
         Уже есть аккаунт?{' '}
         <Link
           href={
@@ -110,7 +136,7 @@ export function RegisterForm({
               ? `/auth/login?email=${encodeURIComponent(email)}`
               : '/auth/login'
           }
-          className="font-medium text-blue-600 hover:underline"
+          className={authLink}
         >
           Войти
         </Link>

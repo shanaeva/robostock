@@ -5,6 +5,13 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { useResetPassword } from '../api';
 import { getErrorMessage } from '../model';
+import {
+  authButton,
+  authInput,
+  authLink,
+  AuthSuccessIcon,
+  PasswordInput,
+} from './auth-controls';
 
 type FormValues = {
   code: string;
@@ -28,10 +35,9 @@ export function ResetPasswordForm({ email }: { email: string }) {
   if (isSuccess) {
     return (
       <div className="flex flex-col gap-4">
-        <h1 className="text-2xl font-semibold text-slate-900">
-          Пароль изменён
-        </h1>
-        <p className="text-sm text-slate-500">
+        <AuthSuccessIcon />
+        <h1 className="text-2xl leading-8 font-semibold">Пароль изменён</h1>
+        <p className="text-sm leading-5 text-muted-foreground">
           Все сессии завершены. Войдите с новым паролем.
         </p>
         <button
@@ -39,7 +45,7 @@ export function ResetPasswordForm({ email }: { email: string }) {
           onClick={() =>
             router.push(`/auth/login?email=${encodeURIComponent(email)}`)
           }
-          className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 transition-colors"
+          className={authButton}
         >
           Войти
         </button>
@@ -52,42 +58,58 @@ export function ResetPasswordForm({ email }: { email: string }) {
       onSubmit={handleSubmit((data) =>
         reset({ email, code: data.code, newPassword: data.newPassword }),
       )}
-      className="flex flex-col gap-5"
+      className="flex flex-col gap-4"
     >
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold text-slate-900">Новый пароль</h1>
-        <p className="text-sm text-slate-500">
+      <div className="flex flex-col gap-3">
+        <h1 className="text-2xl leading-8 font-semibold">Новый пароль</h1>
+        <p className="text-sm leading-5 text-muted-foreground">
           Введите код из письма и придумайте новый пароль.
         </p>
       </div>
 
-      {errorMessage && <p className="text-sm text-red-600">{errorMessage}</p>}
+      {errorMessage && (
+        <p role="alert" className="text-sm text-destructive">
+          {errorMessage}
+        </p>
+      )}
 
-      <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700">
+      <label className="flex flex-col gap-2 text-sm leading-none font-medium">
         Код из письма
         <input
           type="text"
           inputMode="numeric"
+          placeholder="000000"
           autoComplete="one-time-code"
           autoFocus
-          className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-3 focus:ring-blue-500/15 tracking-widest"
+          className={authInput}
+          aria-invalid={Boolean(errors.code)}
+          aria-describedby={errors.code ? 'code-error' : undefined}
           {...register('code', {
             required: 'Введите код',
-            minLength: { value: 6, message: 'Код — 6 цифр' },
-            maxLength: { value: 6, message: 'Код — 6 цифр' },
+            pattern: { value: /^\d{6}$/, message: 'Введите шестизначный код' },
           })}
         />
         {errors.code && (
-          <span className="text-xs text-red-600">{errors.code.message}</span>
+          <span
+            id="code-error"
+            role="alert"
+            className="text-xs text-destructive"
+          >
+            {errors.code.message}
+          </span>
         )}
       </label>
 
-      <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700">
-        Новый пароль
-        <input
-          type="password"
+      <div className="flex flex-col gap-2 text-sm leading-none font-medium">
+        <label htmlFor="resetpassword-newPassword">Новый пароль</label>
+        <PasswordInput
+          id="resetpassword-newPassword"
           autoComplete="new-password"
-          className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-3 focus:ring-blue-500/15"
+          placeholder="Не менее 8 символов"
+          aria-invalid={Boolean(errors.newPassword)}
+          aria-describedby={
+            errors.newPassword ? 'newPassword-error' : undefined
+          }
           {...register('newPassword', {
             required: 'Введите пароль',
             minLength: { value: 8, message: 'Пароль от 8 до 128 символов' },
@@ -95,18 +117,26 @@ export function ResetPasswordForm({ email }: { email: string }) {
           })}
         />
         {errors.newPassword && (
-          <span className="text-xs text-red-600">
+          <span
+            id="newPassword-error"
+            role="alert"
+            className="text-xs text-destructive"
+          >
             {errors.newPassword.message}
           </span>
         )}
-      </label>
+      </div>
 
-      <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700">
-        Повторите пароль
-        <input
-          type="password"
+      <div className="flex flex-col gap-2 text-sm leading-none font-medium">
+        <label htmlFor="resetpassword-confirmPassword">Повторите пароль</label>
+        <PasswordInput
+          id="resetpassword-confirmPassword"
           autoComplete="new-password"
-          className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-3 focus:ring-blue-500/15"
+          placeholder="Не менее 8 символов"
+          aria-invalid={Boolean(errors.confirmPassword)}
+          aria-describedby={
+            errors.confirmPassword ? 'confirmPassword-error' : undefined
+          }
           {...register('confirmPassword', {
             required: 'Повторите пароль',
             validate: (v) =>
@@ -114,26 +144,34 @@ export function ResetPasswordForm({ email }: { email: string }) {
           })}
         />
         {errors.confirmPassword && (
-          <span className="text-xs text-red-600">
+          <span
+            id="confirmPassword-error"
+            role="alert"
+            className="text-xs text-destructive"
+          >
             {errors.confirmPassword.message}
           </span>
         )}
-      </label>
+      </div>
 
-      <button
-        type="submit"
-        disabled={isPending}
-        className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50 transition-colors"
-      >
-        {isPending ? 'Сохраняем…' : 'Сохранить пароль'}
+      <button type="submit" disabled={isPending} className={authButton}>
+        {isPending ? 'Сохраняем…' : 'Сменить пароль'}
       </button>
 
-      <p className="text-sm text-center text-slate-500">
+      <p className="text-center text-sm leading-none font-medium text-muted-foreground">
         <Link
           href={`/auth/forgot-password?email=${encodeURIComponent(email)}`}
-          className="font-medium text-blue-600 hover:underline"
+          className={authLink}
         >
           Запросить новый код
+        </Link>
+      </p>
+      <p className="text-center text-sm leading-none">
+        <Link
+          href={`/auth/login?email=${encodeURIComponent(email)}`}
+          className={authLink}
+        >
+          Вернуться ко входу
         </Link>
       </p>
     </form>
