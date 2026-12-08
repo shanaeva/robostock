@@ -40,50 +40,6 @@ pnpm --filter frontend dev
 Структура экрана складов и режимы работы с данными описаны в
 [`src/_pages/warehouses/README.md`](src/_pages/warehouses/README.md).
 
-## Проверки
-
-Все команды выполняются из корня репозитория:
-
-```bash
-pnpm --filter frontend test
-pnpm exec prettier --check frontend/src frontend/README.md frontend/vitest.config.mjs
-pnpm --filter frontend fsd:check
-pnpm --filter frontend lint
-pnpm --filter frontend exec next typegen
-pnpm --filter frontend exec tsc --noEmit --incremental false
-pnpm --filter frontend build
-```
-
-Тесты фронтенда запускаются через собственную команду `test`, как и в CI.
-Конфигурация `vitest.config.mjs` поддерживает тот же псевдоним `@/`, что и TypeScript.
-Перед сборкой остановите сервер разработки фронтенда.
-
-Steiger проверяет архитектуру FSD с рекомендуемыми правилами, включая ограничения
-импортов и публичные API. FSD-проверка также выполняется перед коммитом и в CI.
-
-В версии плагина 0.8.2 правило `fsd/typo-in-layer-name` ошибочно считает `_pages`
-опечаткой. Оно отключено только для `src/_pages/**`; остальные правила для этого
-слоя остаются включёнными.
-
-`fsd/insignificant-slice` временно отключено на этапе разработки срезов.
-Ограничения импортов и публичных API остаются ошибками. Каталог `src/app/**`
-исключён из проверки Steiger, поэтому тонкость маршрутов проверяем на ревью.
-
-## Storybook
-
-Запустите `pnpm --filter frontend storybook` и откройте раздел **Pages → Auth**.
-В нём собраны вход, регистрация, подтверждение почты, запрос сброса и установка
-нового пароля.
-
-Сторис рендерят те же экраны, что и маршруты `/auth/*`. Сценарии `play`
-заполняют формы, проверяют валидацию, показывают загрузку, ошибки и успешные
-состояния. Запросы используют ответы из сторис, а панель **Actions** показывает
-вызовы API и переходы. Для запуска этих сценариев бэкенд и Mailpit не требуются.
-
-Команда `pnpm --filter frontend test:storybook` запускает сценарии и проверки
-доступности. Для них нужен Chromium Playwright
-(`pnpm --filter frontend exec playwright install --only-shell chromium`).
-
 ## Структура проекта
 
 Используем Next.js App Router и Feature-Sliced Design (FSD):
@@ -94,16 +50,22 @@ src/
 │   ├── layout.tsx
 │   ├── page.tsx         # Маршрут /, подключает HomePage
 │   ├── auth/            # Маршруты авторизации
-│   ├── dashboard/page.tsx
+│   ├── profile/page.tsx
+│   ├── settings/page.tsx
 │   ├── warehouses/page.tsx
+│   ├── warehouse-editor/page.tsx
 │   ├── providers.tsx    # Провайдеры приложения
 │   └── styles/          # Глобальные стили
 ├── _pages/              # Сборка страниц
 │   ├── auth/            # Экраны авторизации
-│   ├── dashboard/       # Профиль пользователя
 │   ├── home/            # Стартовый экран
-│   └── warehouses/      # Страница складов
+│   ├── profile/         # Данные аккаунта и выход
+│   ├── settings/        # Смена имени, почты и пароля
+│   ├── warehouses/      # Страница складов
+│   └── warehouse-editor/ # Редактор карты склада
 ├── widgets/             # Крупные блоки интерфейса
+│   ├── account-layout/  # Общая компоновка профиля и настроек
+│   ├── warehouse-editor/
 │   └── warehouse-management/
 ├── features/            # Пользовательские действия
 │   ├── auth/
@@ -173,7 +135,12 @@ Steiger проверяет архитектуру FSD с рекомендуем�
 
 ## Storybook
 
-Каталог компонентов `frontend/src/shared/ui` запускается отдельно от приложения.
+Storybook запускается отдельно от приложения. В разделе **Shared** собраны
+UI-примитивы, в **Pages → Auth** — экраны авторизации, а в **Pages → Account** —
+профиль и настройки. Сторис рендерят те же компоненты, что и маршруты. Ответы API
+задаются в сценариях, поэтому для них не требуются бэкенд и Mailpit. Общие
+помощники находятся в `frontend/.storybook/` и доступны через `@stories/*`.
+
 Команды выполняются из корня репозитория.
 
 ```sh

@@ -16,7 +16,7 @@ import {
   mockAuth,
   pendingAuth,
   togglePassword,
-} from './auth-story-helpers';
+} from '@stories/auth-story-helpers';
 import { VerifyEmailPage } from './verify-email-page';
 
 const endpoint = '/auth/verify-email';

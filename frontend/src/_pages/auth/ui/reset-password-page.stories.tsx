@@ -15,7 +15,7 @@ import {
   mockAuth,
   pendingAuth,
   togglePassword,
-} from './auth-story-helpers';
+} from '@stories/auth-story-helpers';
 import { ResetPasswordPage } from './reset-password-page';
 
 const endpoint = '/auth/reset-password';

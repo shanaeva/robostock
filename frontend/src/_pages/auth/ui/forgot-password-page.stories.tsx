@@ -9,7 +9,7 @@ import {
   expectAuthPost,
   mockAuth,
   pendingAuth,
-} from './auth-story-helpers';
+} from '@stories/auth-story-helpers';
 import { ForgotPasswordPage } from './forgot-password-page';
 
 const endpoint = '/auth/forgot-password';

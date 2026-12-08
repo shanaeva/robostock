@@ -21,7 +21,8 @@ Radix (`react-dialog`, `react-slot`), `class-variance-authority`, `clsx`,
 `tailwind-merge`, `lucide-react`, MSW 2, Vitest 5, Steiger.
 
 **Не установлены, не используй как существующие:** Zustand (клиентского стора
-нет), shadcn/ui CLI (`components.json` отсутствует; подключение запланировано позже), Axios, Redux, Playwright/Cypress.
+нет), shadcn/ui CLI (`components.json` отсутствует; подключение запланировано позже), Axios, Redux, Cypress.
+Playwright установлен для браузерных тестов Storybook.
 Нужен новый инструмент — сначала согласуй с пользователем.
 
 ## Команды
@@ -108,7 +109,8 @@ pnpm format:check
 - Tailwind CSS 4: утилитарные классы, глобальные стили и токены — в
   `app/styles/globals.css`. Классы собирай через `cn()` из `@/shared/lib`.
 - Примитивы в `shared/ui` (`button`, `input`, `dialog`) — адаптация shadcn/ui на
-  Radix + `cva`, подключены через `shared/ui/index.ts`. shadcn/ui будет
+  Radix + `cva`. Импортируй примитивы из их модулей, например `@/shared/ui/button`.
+  shadcn/ui будет
   добавлен позже: до этого CLI не запускай и `components.json` не создавай.
   Нужен новый примитив — добавь по тому же образцу вручную; после подключения
   shadcn используй его CLI и обнови этот раздел.
@@ -145,13 +147,13 @@ pnpm format:check
   `@testing-library/react` и включают jsdom для этого файла через
   `@vitest-environment jsdom`. Для новых unit-тестов компонентов включай jsdom
   на уровне файла.
-- Storybook проверяет компоненты и страницы, в том числе сценарии `auth` из
-  `src/_pages/auth/ui/*.stories.tsx`. Запуск — `pnpm --filter frontend test:storybook`.
+- Storybook проверяет компоненты и страницы, в том числе авторизацию, профиль и настройки.
+  Общие помощники для сторис лежат в `.storybook/` и импортируются через `@stories/*`.
+  Запуск — `pnpm --filter frontend test:storybook`, сборка — `pnpm --filter frontend build-storybook`.
 - Новая логика (схемы, хуки, адаптеры, обработка ошибок) — с тестами. Чисто
   визуальные правки тестами не покрыты; проверь вручную в `pnpm --filter frontend dev`.
 
 ## Чего в проекте ещё нет (не придумывай)
 
 i18n, тёмная тема переключателем (есть только `prefers-color-scheme` в
-`globals.css`), глобальный error boundary / `error.tsx`, UI
-редактора карты склада (бэкенд `warehouse-map` готов; экранов на фронтенде не найдено), WebSocket-клиент.
+`globals.css`), глобальный error boundary / `error.tsx`, WebSocket-клиент.

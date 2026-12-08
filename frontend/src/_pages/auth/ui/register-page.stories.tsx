@@ -12,7 +12,7 @@ import {
   expectAuthPost,
   mockAuth,
   pendingAuth,
-} from './auth-story-helpers';
+} from '@stories/auth-story-helpers';
 import { RegisterPage } from './register-page';
 
 const endpoint = '/auth/register';

@@ -14,7 +14,7 @@ import {
   mockAuth,
   pendingAuth,
   togglePassword,
-} from './auth-story-helpers';
+} from '@stories/auth-story-helpers';
 import { LoginPage } from './login-page';
 
 const endpoint = '/auth/login';
