@@ -20,12 +20,16 @@ type FormValues = {
   confirmPassword: string;
 };
 
+const resendCooldownSeconds = 60;
+
 export function VerifyEmailForm({
   email,
   name,
+  initialResendCooldown = resendCooldownSeconds,
 }: {
   email: string;
   name: string;
+  initialResendCooldown?: number;
 }) {
   const {
     register,
@@ -39,9 +43,10 @@ export function VerifyEmailForm({
     mutate: resend,
     isPending: resending,
     isSuccess: resent,
+    error: resendError,
   } = useResendVerification();
 
-  const [cooldown, setCooldown] = useState(60);
+  const [cooldown, setCooldown] = useState(initialResendCooldown);
 
   useEffect(() => {
     if (cooldown <= 0) {
@@ -55,10 +60,11 @@ export function VerifyEmailForm({
 
   const handleResend = () => {
     resend({ email });
-    setCooldown(60);
+    setCooldown(resendCooldownSeconds);
   };
 
   const errorMessage = getErrorMessage(error);
+  const resendErrorMessage = getErrorMessage(resendError);
 
   if (isSuccess) {
     return (
@@ -206,6 +212,12 @@ export function VerifyEmailForm({
             : 'Отправить ещё раз'}
         </button>
       </div>
+
+      {resendErrorMessage && (
+        <p role="alert" className="text-center text-sm text-destructive">
+          {resendErrorMessage}
+        </p>
+      )}
 
       <p className="text-center text-sm leading-none font-medium text-muted-foreground">
         <Link

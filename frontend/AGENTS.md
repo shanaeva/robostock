@@ -145,11 +145,13 @@ pnpm format:check
   `@testing-library/react` и включают jsdom для этого файла через
   `@vitest-environment jsdom`. Для новых unit-тестов компонентов включай jsdom
   на уровне файла.
+- Storybook проверяет компоненты и страницы, в том числе сценарии `auth` из
+  `src/_pages/auth/ui/*.stories.tsx`. Запуск — `pnpm --filter frontend test:storybook`.
 - Новая логика (схемы, хуки, адаптеры, обработка ошибок) — с тестами. Чисто
   визуальные правки тестами не покрыты; проверь вручную в `pnpm --filter frontend dev`.
 
 ## Чего в проекте ещё нет (не придумывай)
 
 i18n, тёмная тема переключателем (есть только `prefers-color-scheme` в
-`globals.css`), глобальный error boundary / `error.tsx`, Storybook, UI
+`globals.css`), глобальный error boundary / `error.tsx`, UI
 редактора карты склада (бэкенд `warehouse-map` готов; экранов на фронтенде не найдено), WebSocket-клиент.
