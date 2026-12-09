@@ -1,15 +1,17 @@
 import { extend } from '@pixi/react';
-import { FillGradient, Graphics, GraphicsContext } from 'pixi.js';
+import { Graphics, GraphicsContext } from 'pixi.js';
 
 extend({ Graphics });
 
-export function verticalGradient(...stops: [number, number][]) {
-  return new FillGradient({
-    type: 'linear',
-    start: { x: 0, y: 0 },
-    end: { x: 0, y: 1 },
-    colorStops: stops.map(([offset, color]) => ({ offset, color })),
-  });
+export function drawTile(
+  graphics: GraphicsContext,
+  fill: number,
+  border: number,
+) {
+  graphics
+    .roundRect(3, 3, 34, 34, 6)
+    .fill(fill)
+    .stroke({ color: border, width: 1 });
 }
 
 // All instances of the same part reuse its drawing instructions and geometry.

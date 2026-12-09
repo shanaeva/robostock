@@ -1,41 +1,25 @@
 import { ANGLE_FROM_NORTH, CELL_SIZE } from '../constants';
 import type { RobotProps } from '../../model/types';
-import { sharedDrawing, verticalGradient } from './drawing';
-const drawChassis = sharedDrawing((g) => {
-  // Wheels, shell and electrical contacts.
-  g.roundRect(0, 12, 4, 17, 1.2).fill(
-    verticalGradient([0, 0x333a40], [1, 0x171c20]),
-  );
-  g.roundRect(36, 12, 4, 17, 1.2).fill(
-    verticalGradient([0, 0x333a40], [1, 0x171c20]),
-  );
-  g.roundRect(3, 3, 34, 37, 6)
-    .fill(verticalGradient([0, 0x50575e], [1, 0x353c43]))
-    .stroke({ color: 0x252d34, width: 0.55, alignment: 1, alpha: 1 });
-  g.roundRect(5, 7, 30, 30, 5)
-    .fill(verticalGradient([0, 0x50565d], [1, 0x3e454c]))
-    .stroke({ color: 0x667078, width: 0.5, alignment: 1, alpha: 1 });
-  g.roundRect(10, 0, 20, 7, 1.5)
-    .fill(verticalGradient([0, 0x31383f], [1, 0x414a52]))
-    .stroke({ color: 0x252d34, width: 0.4, alignment: 1, alpha: 1 });
-  g.roundRect(11.5, 0, 7, 3.7, 0.65)
-    .fill(verticalGradient([0, 0xe5b74d], [0.5, 0xffdb80], [1, 0xb98d30]))
-    .stroke({ color: 0x87631f, width: 0.35, alignment: 1, alpha: 1 });
-  g.roundRect(21.5, 0, 7, 3.7, 0.65)
-    .fill(verticalGradient([0, 0xe5b74d], [0.5, 0xffdb80], [1, 0xb98d30]))
-    .stroke({ color: 0x87631f, width: 0.35, alignment: 1, alpha: 1 });
+import { drawTile, sharedDrawing } from './drawing';
+
+const drawRobot = sharedDrawing((g) => {
+  drawTile(g, 0x1e293b, 0x0f172a);
+  g.roundRect(12, 15, 16, 13, 3)
+    .moveTo(20, 15)
+    .lineTo(20, 11)
+    .lineTo(17, 11)
+    .moveTo(9, 20)
+    .lineTo(12, 20)
+    .moveTo(28, 20)
+    .lineTo(31, 20)
+    .stroke({ color: 0xf8fafc, width: 1.6 });
+  g.circle(17, 21, 1).circle(23, 21, 1).fill(0xf8fafc);
 });
-const drawChargingIndicator = sharedDrawing((g) => {
-  g.poly([16, 21, 20, 17, 24, 21, 24, 22.8, 20, 19, 16, 22.8]).fill(
-    verticalGradient([0, 0xc8ffed], [1, 0x6bd6b1]),
-  );
-});
+
 const drawCargo = sharedDrawing((g) => {
-  g.roundRect(11, 11, 18, 18, 1.45)
-    .fill(verticalGradient([0, 0xf0c88b], [0.7, 0xdda865], [1, 0xcb9152]))
-    .stroke({ color: 0x9e723f, width: 0.75, alignment: 1, alpha: 1 });
-  g.roundRect(18.3, 11.6, 3.4, 16.7, 0.25).fill(0xf0cd99);
+  g.roundRect(16, 30, 8, 3, 1).fill(0xfbbf24);
 });
+
 export function Robot({ column, row, state, contactSide }: RobotProps) {
   const carrying = state === 'carrying';
   const defaultAngle = carrying ? 180 : 0;
@@ -47,12 +31,8 @@ export function Robot({ column, row, state, contactSide }: RobotProps) {
       pivot={{ x: CELL_SIZE / 2, y: CELL_SIZE / 2 }}
       angle={contactSide ? ANGLE_FROM_NORTH[contactSide] : defaultAngle}
     >
-      <pixiGraphics draw={drawChassis} />
-      {carrying ? (
-        <pixiGraphics draw={drawCargo} />
-      ) : (
-        <pixiGraphics draw={drawChargingIndicator} />
-      )}
+      <pixiGraphics draw={drawRobot} />
+      {carrying && <pixiGraphics draw={drawCargo} />}
     </pixiContainer>
   );
 }

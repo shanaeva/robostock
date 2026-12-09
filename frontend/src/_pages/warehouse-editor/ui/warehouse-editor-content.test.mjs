@@ -69,6 +69,10 @@ describe('warehouse editor loading', () => {
       name: 'Карта 12×8: 0, правки 0',
     });
     expect(screen.getByRole('heading').textContent).toBe('Склад A');
+    expect(screen.getByText('12 × 8 клеток')).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toBe(
+      'Все изменения сохранены',
+    );
     fireEvent.click(editor);
     focusManager.setFocused(false);
     focusManager.setFocused(true);

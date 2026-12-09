@@ -1,8 +1,8 @@
 import { extend, useApplication } from '@pixi/react';
-import { Container } from 'pixi.js';
+import { Container, type Graphics } from 'pixi.js';
 import { useLayoutEffect, useMemo } from 'react';
 import { CELL_SIZE, MARGIN, WALL_OUTSET } from './constants';
-import type { SceneProps } from '../model/types';
+import type { GridCell, SceneProps } from '../model/types';
 import { cellKey } from '../model/layoutModel';
 import { SceneElement } from './elements/SceneElement';
 import { GridSurface } from './GridSurface';
@@ -12,13 +12,21 @@ import { useViewportSize } from './useViewportSize';
 
 extend({ Container });
 
+function drawSelection(graphics: Graphics) {
+  graphics
+    .clear()
+    .roundRect(1, 1, CELL_SIZE - 2, CELL_SIZE - 2, 6)
+    .stroke({ color: 0x0f766e, width: 2 });
+}
+
 export function GridScene({
   columns,
   rows,
   objects,
   preview,
   hitTestRef,
-}: SceneProps) {
+  selectedCell,
+}: SceneProps & { selectedCell?: GridCell }) {
   const { app } = useApplication();
   const gridRef = useGridHitTest({ columns, rows, hitTestRef });
   const viewport = useViewportSize(app);
@@ -57,7 +65,7 @@ export function GridScene({
     if (app?.renderer) {
       app.render();
     }
-  }, [app, viewport, columns, rows, objects, preview]);
+  }, [app, viewport, columns, rows, objects, preview, selectedCell]);
 
   return (
     <pixiContainer
@@ -68,6 +76,13 @@ export function GridScene({
     >
       <GridSurface width={width} height={height} scale={scale} />
       {placedElements}
+      {selectedCell && (
+        <pixiGraphics
+          x={selectedCell.column * CELL_SIZE}
+          y={selectedCell.row * CELL_SIZE}
+          draw={drawSelection}
+        />
+      )}
       {preview?.elements.map((element) => (
         <PlacementPreview
           key={cellKey(element)}
