@@ -40,7 +40,6 @@ export function WarehousesContent({ api }: { api: WarehouseDataSource }) {
   const query = useWarehouses(api, params);
   const [action, setAction] = useState<WarehouseAction | null>(null);
   const [notice, setNotice] = useState('');
-  const [announceOnly, setAnnounceOnly] = useState(false);
   const actionTrigger = useRef<HTMLButtonElement | null>(null);
   const createButton = useRef<HTMLButtonElement | null>(null);
   const warehouses = query.data?.list ?? [];
@@ -66,8 +65,21 @@ export function WarehousesContent({ api }: { api: WarehouseDataSource }) {
 
   function onMutationSuccess(message: string) {
     setNotice(message);
-    setAnnounceOnly(action?.type === 'create' || action?.type === 'rename');
     setParams((previous) => ({ ...previous, page: 1 }));
+  }
+
+  function restoreActionFocus() {
+    const trigger = actionTrigger.current;
+
+    if (trigger?.isConnected) {
+      trigger.focus();
+
+      if (trigger.ownerDocument.activeElement === trigger) {
+        return;
+      }
+    }
+
+    createButton.current?.focus();
   }
 
   function renderListContent() {
@@ -75,7 +87,7 @@ export function WarehousesContent({ api }: { api: WarehouseDataSource }) {
       return (
         <div
           role="status"
-          className="flex min-h-64 items-center justify-center gap-3 border-t border-slate-200 text-sm text-slate-500"
+          className="flex min-h-64 items-center justify-center gap-3 border-t border-border text-sm text-muted-foreground"
         >
           <LoaderCircle
             className="size-5 animate-spin motion-reduce:animate-none"
@@ -90,10 +102,10 @@ export function WarehousesContent({ api }: { api: WarehouseDataSource }) {
       return (
         <div
           role="alert"
-          className="flex min-h-64 flex-col items-center justify-center gap-4 border-t border-slate-200 p-6 text-center"
+          className="flex min-h-64 flex-col items-center justify-center gap-4 border-t border-border p-6 text-center"
         >
-          <AlertCircle className="size-7 text-red-600" aria-hidden="true" />
-          <p className="text-sm text-slate-600">
+          <AlertCircle className="size-7 text-destructive" aria-hidden="true" />
+          <p className="text-sm text-muted-foreground">
             {getWarehouseErrorMessage(query.error)}
           </p>
           <Button
@@ -110,13 +122,13 @@ export function WarehousesContent({ api }: { api: WarehouseDataSource }) {
 
     if (query.data.total === 0 && !hasFilters) {
       return (
-        <div className="flex min-h-72 flex-col items-center justify-center gap-3 border-t border-slate-200 p-6 text-center">
+        <div className="flex min-h-72 flex-col items-center justify-center gap-3 border-t border-border p-6 text-center">
           <WarehouseIcon
-            className="mb-1 size-8 text-slate-400"
+            className="mb-1 size-8 text-muted-foreground"
             aria-hidden="true"
           />
           <h2 className="font-semibold">У вас пока нет складов</h2>
-          <p className="max-w-xs text-sm leading-6 text-slate-500">
+          <p className="max-w-xs text-sm leading-6 text-muted-foreground">
             Создайте первый склад.
           </p>
         </div>
@@ -125,10 +137,13 @@ export function WarehousesContent({ api }: { api: WarehouseDataSource }) {
 
     if (warehouses.length === 0) {
       return (
-        <div className="flex min-h-64 flex-col items-center justify-center gap-3 border-t border-slate-200 p-6 text-center">
-          <Search className="mb-1 size-7 text-slate-400" aria-hidden="true" />
+        <div className="flex min-h-64 flex-col items-center justify-center gap-3 border-t border-border p-6 text-center">
+          <Search
+            className="mb-1 size-7 text-muted-foreground"
+            aria-hidden="true"
+          />
           <h2 className="font-semibold">Ничего не найдено</h2>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-muted-foreground">
             Измените условия поиска или вернитесь на первую страницу.
           </p>
           <Button variant="outline" onClick={resetFilters}>
@@ -141,6 +156,7 @@ export function WarehousesContent({ api }: { api: WarehouseDataSource }) {
     return (
       <WarehouseList
         warehouses={warehouses}
+        canOpenEditor={api.mode === 'http'}
         allowInvitations={Boolean(api.invite)}
         demoOwner={demoOwner}
         onAction={openAction}
@@ -151,64 +167,68 @@ export function WarehousesContent({ api }: { api: WarehouseDataSource }) {
   return (
     <div
       lang="ru"
-      className="min-h-screen flex-1 bg-slate-50 font-sans text-slate-900"
+      className="min-h-screen flex-1 bg-background font-sans text-foreground"
     >
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:px-8">
+      <header className="border-b border-border bg-card">
+        <div className="mx-auto flex min-h-14 items-center gap-3 px-4 sm:px-6">
           <Link
             href="/warehouses"
-            className="flex items-center gap-3 hover:opacity-80 transition-opacity"
+            className="flex items-center gap-2 rounded-control text-primary transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
-            <span className="flex size-9 items-center justify-center rounded-lg bg-blue-600 text-white">
+            <span className="flex size-8 items-center justify-center rounded-field bg-primary text-primary-foreground">
               <Box className="size-5" aria-hidden="true" />
             </span>
-            <span className="text-lg font-semibold tracking-tight">
+            <span className="text-xl font-semibold tracking-tight sm:text-2xl">
               RoboStock
             </span>
           </Link>
           <Link
             href="/warehouses"
-            className="ml-4 hidden border-l border-slate-200 pl-5 text-sm text-slate-500 hover:text-slate-900 transition-colors sm:inline"
+            className="hidden rounded-sm border-l border-border pl-4 text-xs text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:inline"
           >
-            Склады
+            Управление складами
           </Link>
           <div className="ml-auto flex items-center gap-3">
             {demoOwner && (
               <span
                 tabIndex={0}
                 aria-describedby="warehouse-test-mode-note"
-                className="group relative shrink-0 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800 outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2"
+                className="group relative rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               >
                 Тестовый режим
                 <span
                   id="warehouse-test-mode-note"
                   role="tooltip"
-                  className="pointer-events-none absolute right-0 top-full z-20 mt-2 hidden w-52 rounded-md bg-slate-900 px-3 py-2 text-left text-xs font-normal leading-5 text-white shadow-lg group-hover:block group-focus:block"
+                  className="pointer-events-none absolute right-0 top-full z-20 mt-2 hidden w-52 rounded-md bg-inverse px-3 py-2 text-left text-xs font-normal leading-5 text-inverse-foreground shadow-lg group-hover:block group-focus:block"
                 >
                   Реальные права пока не подключены
                 </span>
               </span>
             )}
             {meData?.user && (
-              <Link
-                href="/profile"
-                className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors"
-              >
-                <User className="size-4 shrink-0" aria-hidden="true" />
-                <span className="hidden sm:inline">{meData.user.name}</span>
-              </Link>
+              <Button variant="outline" size="sm" asChild>
+                <Link
+                  href="/profile"
+                  aria-label={`Профиль — ${meData.user.name}`}
+                >
+                  <User aria-hidden="true" />
+                  <span className="hidden max-w-32 truncate sm:inline">
+                    {meData.user.name}
+                  </span>
+                </Link>
+              </Button>
             )}
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl space-y-6 px-4 py-7 sm:px-8 sm:py-9">
+      <main className="mx-auto max-w-5xl space-y-5 px-4 py-7 sm:px-6 sm:py-8">
         <div className="flex flex-col items-start justify-between gap-5 sm:flex-row sm:items-center">
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+            <h1 className="text-2xl font-semibold tracking-tight">
               Мои склады
             </h1>
-            <p className="mt-2 text-sm text-slate-500">
+            <p className="mt-1 text-sm text-muted-foreground">
               Управляйте складами и доступом к ним
             </p>
           </div>
@@ -222,7 +242,7 @@ export function WarehousesContent({ api }: { api: WarehouseDataSource }) {
         </div>
 
         {!demoOwner && (
-          <p className="flex items-start gap-2 text-xs leading-5 text-slate-500">
+          <p className="flex items-start gap-2 text-xs leading-5 text-muted-foreground">
             <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
             {warehouseMocksEnabled
               ? 'MSW возвращает готовый список. Поиск и изменения складов на него не влияют.'
@@ -235,35 +255,40 @@ export function WarehousesContent({ api }: { api: WarehouseDataSource }) {
           </span>
         )}
 
-        <p role="status" aria-atomic="true" className="sr-only">
-          {announceOnly ? notice : ''}
-        </p>
-        {notice && !announceOnly && (
-          <div
-            role="status"
-            className="flex items-start gap-3 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900"
-          >
-            <CheckCircle2
-              className="mt-0.5 size-4 shrink-0"
-              aria-hidden="true"
-            />
-            <p className="min-w-0 flex-1 [overflow-wrap:anywhere]">{notice}</p>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="-my-1 size-7"
-              aria-label="Скрыть уведомление"
-              onClick={() => setNotice('')}
-            >
-              <X aria-hidden="true" />
-            </Button>
-          </div>
-        )}
+        <div
+          role="status"
+          aria-atomic="true"
+          className={notice ? undefined : 'sr-only'}
+        >
+          {notice && (
+            <div className="flex items-start gap-3 rounded-control border border-success-border bg-success-surface px-4 py-3 text-sm text-success">
+              <CheckCircle2
+                className="mt-0.5 size-4 shrink-0"
+                aria-hidden="true"
+              />
+              <p className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                {notice}
+              </p>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="-my-1 size-7"
+                aria-label="Скрыть уведомление"
+                onClick={() => {
+                  restoreActionFocus();
+                  setNotice('');
+                }}
+              >
+                <X aria-hidden="true" />
+              </Button>
+            </div>
+          )}
+        </div>
 
         <section
           aria-label="Список складов"
           aria-busy={query.isFetching}
-          className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm"
+          className="rounded-surface border border-border bg-card"
         >
           <WarehouseListControls
             params={params}
@@ -282,10 +307,10 @@ export function WarehousesContent({ api }: { api: WarehouseDataSource }) {
             }
           />
 
-          <div className="border-t border-slate-200 bg-slate-50/50 px-5 py-3 sm:px-6">
+          <div className="rounded-b-surface border-t border-border bg-muted px-4 py-3 sm:px-5">
             <p
               id="warehouse-screen-note"
-              className="text-xs leading-5 text-slate-500"
+              className="text-xs leading-5 text-muted-foreground"
             >
               Редактор открывает склады с сервера. Сохранение изменений карты
               пока не подключено.
@@ -305,12 +330,7 @@ export function WarehousesContent({ api }: { api: WarehouseDataSource }) {
           api={api}
           onClose={() => setAction(null)}
           onSuccess={onMutationSuccess}
-          onRestoreFocus={() => {
-            const target = actionTrigger.current?.isConnected
-              ? actionTrigger.current
-              : createButton.current;
-            target?.focus();
-          }}
+          onRestoreFocus={restoreActionFocus}
         />
       )}
     </div>

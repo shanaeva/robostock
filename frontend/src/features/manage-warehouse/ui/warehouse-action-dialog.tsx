@@ -1,5 +1,6 @@
 'use client';
 
+import { Trash2 } from 'lucide-react';
 import {
   getWarehouseErrorMessage,
   type WarehouseDataSource,
@@ -68,6 +69,7 @@ export function WarehouseActionDialog({
       }}
     >
       <DialogContent
+        className="grid-cols-[minmax(0,1fr)]"
         closeDisabled={mutation.isPending}
         onEscapeKeyDown={(event) => {
           if (mutation.isPending) {
@@ -85,16 +87,26 @@ export function WarehouseActionDialog({
         }}
       >
         <DialogHeader>
-          <DialogTitle>{titles[action.type]}</DialogTitle>
-          <DialogDescription>
+          <DialogTitle className="flex items-center gap-2">
+            {action.type === 'delete' && (
+              <Trash2
+                className="size-5 shrink-0 text-destructive"
+                aria-hidden="true"
+              />
+            )}
+            {titles[action.type]}
+          </DialogTitle>
+          <DialogDescription className="[overflow-wrap:anywhere]">
             {action.type === 'create' &&
               'Укажите название и размеры нового склада.'}
             {action.type === 'rename' &&
               'Новое название будет отображаться в списке складов.'}
             {action.type === 'delete' && (
               <>
-                Склад «{action.warehouse.name}» будет удалён из списка. Это
-                действие нельзя отменить.
+                Склад «{action.warehouse.name}» будет удалён из списка.{' '}
+                <strong className="font-medium text-destructive">
+                  Это действие нельзя отменить.
+                </strong>
               </>
             )}
             {action.type === 'invite' && (
@@ -157,7 +169,10 @@ export function WarehouseActionDialog({
         {action.type === 'delete' && (
           <>
             {mutation.isError && (
-              <p role="alert" className="text-sm text-red-700">
+              <p
+                role="alert"
+                className="rounded-field bg-destructive-muted px-3 py-2 text-sm text-destructive"
+              >
                 {getWarehouseErrorMessage(mutation.error)}
               </p>
             )}
@@ -175,7 +190,7 @@ export function WarehouseActionDialog({
                 disabled={mutation.isPending}
                 onClick={removeWarehouse}
               >
-                {mutation.isPending ? 'Удаляем…' : 'Удалить'}
+                {mutation.isPending ? 'Удаляем…' : 'Удалить склад'}
               </Button>
             </DialogFooter>
           </>

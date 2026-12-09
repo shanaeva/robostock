@@ -55,10 +55,10 @@ export function WarehousesRoute() {
 
   if (error || (warehouseMocksEnabled && startup === 'pending')) {
     return (
-      <main lang="ru" className="mx-auto w-full max-w-6xl p-6 text-slate-900">
+      <main lang="ru" className="mx-auto w-full max-w-6xl p-6 text-foreground">
         <h1 className="text-2xl font-semibold">Мои склады</h1>
         {error ? (
-          <p role="alert" className="mt-4 text-red-700">
+          <p role="alert" className="mt-4 text-destructive">
             {error}
           </p>
         ) : (

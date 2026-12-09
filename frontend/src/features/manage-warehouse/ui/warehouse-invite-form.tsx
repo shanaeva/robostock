@@ -53,21 +53,21 @@ export function WarehouseInviteForm({ onSubmit, onCancel }: Props) {
           <p
             id="warehouse-email-error"
             role="alert"
-            className="text-sm text-red-700"
+            className="text-sm text-destructive"
           >
             {errors.email.message}
           </p>
         )}
       </div>
-      <div className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm">
+      <div className="rounded-md border border-border bg-muted px-3 py-2 text-sm">
         Роль: <span className="font-medium">Наблюдатель</span>
       </div>
-      <p className="text-sm leading-6 text-slate-500">
+      <p className="text-sm leading-6 text-muted-foreground">
         Демо-сценарий: письмо не будет отправлено, доступ пользователя не
         изменится.
       </p>
       {errors.root && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-destructive">
           {errors.root.message}
         </p>
       )}
