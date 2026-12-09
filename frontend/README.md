@@ -40,6 +40,14 @@ pnpm --filter frontend dev
 Структура экрана складов и режимы работы с данными описаны в
 [`src/_pages/warehouses/README.md`](src/_pages/warehouses/README.md).
 
+### Редактор карты склада
+
+Задайте `NEXT_PUBLIC_WAREHOUSE_DATA_SOURCE=http` и адрес бэкенда в
+`NEXT_PUBLIC_API_BASE_URL`, затем перезапустите фронтенд. Войдите в аккаунт
+и нажмите **Открыть** у склада в списке `/warehouses`. Прямая ссылка имеет вид
+`/warehouse-editor?warehouseId=<UUID>`. Редактор загружает и сохраняет карту
+через API. На моковых складах кнопка **Открыть** отключена.
+
 ## Структура проекта
 
 Используем Next.js App Router и Feature-Sliced Design (FSD):
