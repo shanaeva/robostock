@@ -1,6 +1,7 @@
+import { demoPlayback } from '@stories/demo-playback';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { getRouter } from '@storybook/nextjs-vite/navigation.mock';
-import { expect, userEvent } from 'storybook/test';
+import { expect } from 'storybook/test';
 import { apiFetch } from '@/shared/api';
 import {
   authError,
@@ -54,7 +55,9 @@ export const Default: Story = {
 
 export const Navigation: Story = {
   name: 'Сменить email или вернуться ко входу',
-  play: async ({ canvas }) => {
+  play: async (context) => {
+    const { canvas } = context;
+    const { userEvent } = demoPlayback(context);
     await expect(
       canvas.getByRole('link', { name: 'Указать другую почту' }),
     ).toHaveAttribute(
@@ -77,7 +80,9 @@ export const Navigation: Story = {
 
 export const RequiredFields: Story = {
   name: 'Обязательные поля',
-  play: async ({ canvas }) => {
+  play: async (context) => {
+    const { canvas } = context;
+    const { userEvent } = demoPlayback(context);
     await userEvent.click(canvas.getByRole('button', { name: 'Подтвердить' }));
     await expect(await canvas.findByText('Введите код')).toBeVisible();
     await expect(await canvas.findByText('Введите пароль')).toBeVisible();
@@ -92,8 +97,10 @@ export const RequiredFields: Story = {
 
 export const InvalidCodeAndShortPassword: Story = {
   name: 'Неверный формат кода и короткий пароль',
-  play: async ({ canvas }) => {
-    await enterCodeAndPassword(canvas, 'Пароль', {
+  play: async (context) => {
+    const { canvas } = context;
+    const { userEvent } = demoPlayback(context);
+    await enterCodeAndPassword(userEvent, canvas, 'Пароль', {
       code: '12345x',
       password: 'short',
     });
@@ -110,8 +117,10 @@ export const InvalidCodeAndShortPassword: Story = {
 
 export const PasswordMismatch: Story = {
   name: 'Пароли не совпадают',
-  play: async ({ canvas }) => {
-    await enterCodeAndPassword(canvas, 'Пароль', {
+  play: async (context) => {
+    const { canvas } = context;
+    const { userEvent } = demoPlayback(context);
+    await enterCodeAndPassword(userEvent, canvas, 'Пароль', {
       confirmation: 'AnotherPassword123',
     });
     await userEvent.click(canvas.getByRole('button', { name: 'Подтвердить' }));
@@ -122,16 +131,20 @@ export const PasswordMismatch: Story = {
 
 export const ShowPasswords: Story = {
   name: 'Показ и скрытие обоих паролей',
-  play: async ({ canvas }) => {
-    await enterCodeAndPassword(canvas, 'Пароль');
-    await togglePassword(canvas, 'Пароль');
-    await togglePassword(canvas, 'Повторите пароль');
+  play: async (context) => {
+    const { canvas } = context;
+    const { userEvent } = demoPlayback(context);
+    await enterCodeAndPassword(userEvent, canvas, 'Пароль');
+    await togglePassword(userEvent, canvas, 'Пароль');
+    await togglePassword(userEvent, canvas, 'Повторите пароль');
     await expect(apiFetch).not.toHaveBeenCalled();
   },
 };
 
-const submit: NonNullable<Story['play']> = async ({ canvas }) => {
-  await enterCodeAndPassword(canvas, 'Пароль');
+const submit: NonNullable<Story['play']> = async (context) => {
+  const { canvas } = context;
+  const { userEvent } = demoPlayback(context);
+  await enterCodeAndPassword(userEvent, canvas, 'Пароль');
   await userEvent.click(canvas.getByRole('button', { name: 'Подтвердить' }));
 };
 
@@ -197,6 +210,7 @@ export const ServerError: Story = {
 export const Success: Story = {
   name: 'Почта подтверждена, переход ко входу',
   play: async (context) => {
+    const { userEvent } = demoPlayback(context);
     await submit(context);
     await expect(
       await context.canvas.findByRole('heading', {
@@ -230,6 +244,7 @@ export const ResendAvailable: Story = {
 };
 
 const resend: NonNullable<Story['play']> = async (context) => {
+  const { userEvent } = demoPlayback(context);
   await userEvent.click(
     context.canvas.getByRole('button', { name: resendButton }),
   );

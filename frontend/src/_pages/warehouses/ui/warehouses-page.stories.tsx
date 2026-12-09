@@ -8,6 +8,7 @@ import {
   type WarehouseDataSource,
 } from '@/entities/warehouse';
 import { WarehousesContent } from '@/widgets/warehouse-management';
+import { demoPlayback } from '@stories/demo-playback';
 import {
   authStoryParameters,
   demoEmail,
@@ -151,7 +152,9 @@ export const Empty: Story = {
 };
 
 export const NoResults: Story = {
-  play: async ({ canvas, userEvent }) => {
+  play: async (context) => {
+    const { canvas } = context;
+    const { userEvent } = demoPlayback(context);
     await userEvent.type(canvas.getByRole('searchbox'), 'Несуществующий склад');
     await expect(
       await canvas.findByRole('heading', { name: 'Ничего не найдено' }),
@@ -181,7 +184,9 @@ export const RetryList: Story = {
 
     return <WarehousesContent api={{ ...api, list }} />;
   },
-  play: async ({ canvas, userEvent }) => {
+  play: async (context) => {
+    const { canvas } = context;
+    const { userEvent } = demoPlayback(context);
     await userEvent.click(
       await canvas.findByRole('button', { name: 'Повторить' }),
     );
@@ -233,7 +238,11 @@ function actionStory(action: Action, state: State = 'open'): Story {
     ...(state === 'error' && {
       args: { api: { ...api, [command]: unavailable } },
     }),
-    play: async ({ canvas, canvasElement, userEvent }) => {
+    play: async (context) => {
+      const { canvas, canvasElement } = context;
+      const { userEvent, pause } = demoPlayback(context, {
+        pauseAfterActions: false,
+      });
       const {
         trigger,
         submit,
@@ -260,6 +269,8 @@ function actionStory(action: Action, state: State = 'open'): Story {
         return;
       }
 
+      await pause();
+
       if (action === 'create' || action === 'rename') {
         const name = dialog.getByRole('textbox', { name: 'Название склада' });
         await userEvent.clear(name);
@@ -276,12 +287,17 @@ function actionStory(action: Action, state: State = 'open'): Story {
         );
       }
 
+      if (action !== 'delete') {
+        await pause();
+      }
+
       await userEvent.click(dialog.getByRole('button', { name: submit }));
 
       if (state === 'pending') {
         await expect(
           await dialog.findByRole('button', { name: pendingLabel }),
         ).toBeDisabled();
+        await pause();
         await userEvent.keyboard('{Escape}');
         await expect(dialogElement).toBeVisible();
       } else if (state === 'invalid' || state === 'error') {
@@ -306,6 +322,7 @@ function actionStory(action: Action, state: State = 'open'): Story {
         }
 
         await waitFor(() => expect(expectedFocus).toHaveFocus());
+        await pause();
         const dismiss = canvas.getByRole('button', {
           name: 'Скрыть уведомление',
         });
@@ -337,7 +354,9 @@ export const DeleteLongName: Story = {
       list: async () => listResult([{ ...owner, name: longName }]),
     },
   },
-  play: async ({ canvas, canvasElement, userEvent }) => {
+  play: async (context) => {
+    const { canvas, canvasElement } = context;
+    const { userEvent } = demoPlayback(context);
     await userEvent.click(
       await canvas.findByRole('button', {
         name: `Удалить склад «${longName}»`,

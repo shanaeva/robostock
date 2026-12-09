@@ -1,3 +1,4 @@
+import { demoPlayback } from '@stories/demo-playback';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect } from 'storybook/test';
 import {
@@ -59,7 +60,9 @@ export const LogoutError: Story = {
       '/auth/me': () => ({ user }),
       '/auth/logout': authError(503, 'Не удалось завершить сеанс.'),
     }),
-  play: async ({ canvas, userEvent }) => {
+  play: async (context) => {
+    const { canvas } = context;
+    const { userEvent } = demoPlayback(context);
     await userEvent.click(await canvas.findByRole('button', { name: 'Выйти' }));
     await expect(await canvas.findByRole('alert')).toHaveTextContent(
       'Не удалось завершить сеанс.',

@@ -1,8 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { Decorator } from '@storybook/nextjs-vite';
 import { useState } from 'react';
-import { expect, fn, mocked, userEvent, within } from 'storybook/test';
+import { expect, fn, mocked, within } from 'storybook/test';
 import { ApiError, apiFetch } from '@/shared/api';
+import type { demoPlayback } from './demo-playback';
 
 export const demoEmail = 'ivan@example.com';
 export const demoName = 'Иван Иванов';
@@ -66,8 +67,10 @@ export async function expectAuthPost(path: string, body: object) {
 }
 
 type AuthCanvas = ReturnType<typeof within>;
+type AuthUserEvent = ReturnType<typeof demoPlayback>['userEvent'];
 
 export async function enterCodeAndPassword(
+  userEvent: Pick<AuthUserEvent, 'type'>,
   canvas: AuthCanvas,
   passwordLabel: string,
   {
@@ -84,7 +87,11 @@ export async function enterCodeAndPassword(
   await userEvent.type(canvas.getByLabelText('Повторите пароль'), confirmation);
 }
 
-export async function togglePassword(canvas: AuthCanvas, label: string) {
+export async function togglePassword(
+  userEvent: Pick<AuthUserEvent, 'click'>,
+  canvas: AuthCanvas,
+  label: string,
+) {
   const input = canvas.getByLabelText(label, { exact: true });
   const field = within(input.parentElement!);
   await expect(input).toHaveAttribute('type', 'password');

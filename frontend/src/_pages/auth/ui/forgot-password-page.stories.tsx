@@ -1,5 +1,6 @@
+import { demoPlayback } from '@stories/demo-playback';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, userEvent } from 'storybook/test';
+import { expect } from 'storybook/test';
 import { apiFetch } from '@/shared/api';
 import {
   authError,
@@ -29,7 +30,9 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   name: 'Пустая форма',
-  play: async ({ canvas }) => {
+  play: async (context) => {
+    const { canvas } = context;
+    const { userEvent } = demoPlayback(context);
     await expect(canvas.getByLabelText('Email')).toHaveValue('');
     await expect(
       canvas.getByRole('link', { name: 'Вернуться ко входу' }),
@@ -50,7 +53,9 @@ export const Prefilled: Story = {
 
 export const RequiredEmail: Story = {
   name: 'Обязательный email',
-  play: async ({ canvas }) => {
+  play: async (context) => {
+    const { canvas } = context;
+    const { userEvent } = demoPlayback(context);
     await userEvent.click(
       canvas.getByRole('button', { name: 'Отправить код' }),
     );
@@ -62,7 +67,9 @@ export const RequiredEmail: Story = {
 export const InvalidEmail: Story = {
   name: 'Некорректный email',
   args: { defaultEmail: 'ivan@' },
-  play: async ({ canvas }) => {
+  play: async (context) => {
+    const { canvas } = context;
+    const { userEvent } = demoPlayback(context);
     await userEvent.click(
       canvas.getByRole('button', { name: 'Отправить код' }),
     );
@@ -77,7 +84,9 @@ export const Submitting: Story = {
   name: 'Код отправляется',
   args: prefilled,
   beforeEach: () => mockAuth({ [endpoint]: pendingAuth }),
-  play: async ({ canvas }) => {
+  play: async (context) => {
+    const { canvas } = context;
+    const { userEvent } = demoPlayback(context);
     await userEvent.click(
       canvas.getByRole('button', { name: 'Отправить код' }),
     );
@@ -98,7 +107,9 @@ function sendError(
     args: prefilled,
     beforeEach: () =>
       mockAuth({ [endpoint]: authError(status, message, code) }),
-    play: async ({ canvas }) => {
+    play: async (context) => {
+      const { canvas } = context;
+      const { userEvent } = demoPlayback(context);
       await userEvent.click(
         canvas.getByRole('button', { name: 'Отправить код' }),
       );
@@ -126,7 +137,9 @@ export const ServerError: Story = {
 export const Sent: Story = {
   name: 'Код запрошен',
   args: prefilled,
-  play: async ({ canvas }) => {
+  play: async (context) => {
+    const { canvas } = context;
+    const { userEvent } = demoPlayback(context);
     await userEvent.click(
       canvas.getByRole('button', { name: 'Отправить код' }),
     );

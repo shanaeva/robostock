@@ -1,6 +1,7 @@
+import { demoPlayback } from '@stories/demo-playback';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { getRouter } from '@storybook/nextjs-vite/navigation.mock';
-import { expect, userEvent, waitFor } from 'storybook/test';
+import { expect, waitFor } from 'storybook/test';
 import { apiFetch } from '@/shared/api';
 import {
   authError,
@@ -48,7 +49,9 @@ export const Default: Story = {
 export const Prefilled: Story = {
   name: 'Имя и почта из ссылки',
   args: prefilled,
-  play: async ({ canvas }) => {
+  play: async (context) => {
+    const { canvas } = context;
+    const { userEvent } = demoPlayback(context);
     await expect(canvas.getByLabelText('Имя')).toHaveValue(demoName);
     await expect(canvas.getByLabelText('Email')).toHaveValue(demoEmail);
     await expect(canvas.getByRole('link', { name: 'Войти' })).toHaveAttribute(
@@ -61,7 +64,9 @@ export const Prefilled: Story = {
 
 export const RequiredFields: Story = {
   name: 'Обязательные поля',
-  play: async ({ canvas }) => {
+  play: async (context) => {
+    const { canvas } = context;
+    const { userEvent } = demoPlayback(context);
     await userEvent.click(
       canvas.getByRole('button', { name: 'Зарегистрироваться' }),
     );
@@ -73,7 +78,9 @@ export const RequiredFields: Story = {
 
 export const InvalidFields: Story = {
   name: 'Короткое имя и неверный формат email',
-  play: async ({ canvas }) => {
+  play: async (context) => {
+    const { canvas } = context;
+    const { userEvent } = demoPlayback(context);
     await userEvent.type(canvas.getByLabelText('Имя'), 'И');
     await userEvent.type(canvas.getByLabelText('Email'), 'ivan@');
     await userEvent.click(
@@ -92,7 +99,9 @@ export const InvalidFields: Story = {
 export const LongName: Story = {
   name: 'Имя длиннее 80 символов',
   args: { defaultName: 'И'.repeat(81), defaultEmail: demoEmail },
-  play: async ({ canvas }) => {
+  play: async (context) => {
+    const { canvas } = context;
+    const { userEvent } = demoPlayback(context);
     await userEvent.click(
       canvas.getByRole('button', { name: 'Зарегистрироваться' }),
     );
@@ -107,7 +116,9 @@ export const Submitting: Story = {
   name: 'Регистрация выполняется',
   args: prefilled,
   beforeEach: () => mockAuth({ [endpoint]: pendingAuth }),
-  play: async ({ canvas }) => {
+  play: async (context) => {
+    const { canvas } = context;
+    const { userEvent } = demoPlayback(context);
     await userEvent.click(
       canvas.getByRole('button', { name: 'Зарегистрироваться' }),
     );
@@ -128,7 +139,9 @@ function registerError(
     args: prefilled,
     beforeEach: () =>
       mockAuth({ [endpoint]: authError(status, message, code) }),
-    play: async ({ canvas }) => {
+    play: async (context) => {
+      const { canvas } = context;
+      const { userEvent } = demoPlayback(context);
       await userEvent.click(
         canvas.getByRole('button', { name: 'Зарегистрироваться' }),
       );
@@ -166,7 +179,9 @@ export const ServerError: Story = {
 export const Success: Story = {
   name: 'Код отправлен и открыт следующий шаг',
   args: prefilled,
-  play: async ({ canvas }) => {
+  play: async (context) => {
+    const { canvas } = context;
+    const { userEvent } = demoPlayback(context);
     await userEvent.click(
       canvas.getByRole('button', { name: 'Зарегистрироваться' }),
     );

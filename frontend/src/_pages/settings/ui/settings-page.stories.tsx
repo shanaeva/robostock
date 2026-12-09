@@ -1,3 +1,4 @@
+import { demoPlayback } from '@stories/demo-playback';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect } from 'storybook/test';
 import {
@@ -47,7 +48,9 @@ export const Default: Story = {
 };
 
 export const RequiredName: Story = {
-  play: async ({ canvas, userEvent }) => {
+  play: async (context) => {
+    const { canvas } = context;
+    const { userEvent } = demoPlayback(context);
     const field = await canvas.findByRole('textbox', { name: 'Новое имя' });
     field.focus();
     await userEvent.keyboard('{Enter}');
@@ -64,7 +67,9 @@ export const PendingEmail: Story = {
       '/auth/settings': () => ({ emailEnabled: true }),
       '/auth/confirm-email': () => ({ user: { ...user, email: pendingEmail } }),
     }),
-  play: async ({ canvas, userEvent }) => {
+  play: async (context) => {
+    const { canvas } = context;
+    const { userEvent } = demoPlayback(context);
     const field = await canvas.findByLabelText('Код из письма');
     await expect(field).toHaveFocus();
     await userEvent.type(field, '123456');

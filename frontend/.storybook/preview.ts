@@ -6,6 +6,12 @@ sb.mock(import('../src/shared/api/client.ts'), { spy: true });
 
 const preview = {
   tags: ['autodocs'],
+  initialGlobals: { demoPacing: 'off' },
+  globalTypes: {
+    demoPacing: {
+      description: 'Скорость воспроизведения интерактивных сценариев',
+    },
+  },
   parameters: {
     layout: 'centered',
     a11y: { test: 'error' },

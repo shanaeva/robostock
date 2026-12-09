@@ -1,6 +1,7 @@
+import { demoPlayback } from '@stories/demo-playback';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { getRouter } from '@storybook/nextjs-vite/navigation.mock';
-import { expect, userEvent, waitFor } from 'storybook/test';
+import { expect, waitFor } from 'storybook/test';
 import { apiFetch } from '@/shared/api';
 import type { CurrentUser } from '@/entities/user';
 import {
@@ -57,7 +58,9 @@ export const Default: Story = {
 export const PrefilledEmail: Story = {
   name: 'Email из ссылки',
   args: { defaultEmail: demoEmail },
-  play: async ({ canvas }) => {
+  play: async (context) => {
+    const { canvas } = context;
+    const { userEvent } = demoPlayback(context);
     await expect(canvas.getByLabelText('Email')).toHaveValue(demoEmail);
     await expect(
       canvas.getByRole('link', { name: 'Забыли пароль?' }),
@@ -76,7 +79,9 @@ export const PrefilledEmail: Story = {
 export const Navigation: Story = {
   name: 'Переход к восстановлению или регистрации',
   args: { defaultEmail: demoEmail },
-  play: async ({ canvas }) => {
+  play: async (context) => {
+    const { canvas } = context;
+    const { userEvent } = demoPlayback(context);
     const recovery = canvas.getByRole('link', { name: 'Забыли пароль?' });
     const registration = canvas.getByRole('link', {
       name: 'Зарегистрироваться',
@@ -97,7 +102,9 @@ export const Navigation: Story = {
 
 export const RequiredFields: Story = {
   name: 'Обязательные поля',
-  play: async ({ canvas }) => {
+  play: async (context) => {
+    const { canvas } = context;
+    const { userEvent } = demoPlayback(context);
     await userEvent.click(canvas.getByRole('button', { name: 'Войти' }));
     await expect(await canvas.findByText('Введите email')).toBeVisible();
     await expect(await canvas.findByText('Введите пароль')).toBeVisible();
@@ -107,7 +114,9 @@ export const RequiredFields: Story = {
 
 export const InvalidEmail: Story = {
   name: 'Некорректный email',
-  play: async ({ canvas }) => {
+  play: async (context) => {
+    const { canvas } = context;
+    const { userEvent } = demoPlayback(context);
     await userEvent.type(canvas.getByLabelText('Email'), 'ivan@');
     await userEvent.click(canvas.getByRole('button', { name: 'Войти' }));
     await expect(
@@ -120,16 +129,20 @@ export const InvalidEmail: Story = {
 
 export const ShowPassword: Story = {
   name: 'Показ и скрытие пароля',
-  play: async ({ canvas }) => {
+  play: async (context) => {
+    const { canvas } = context;
+    const { userEvent } = demoPlayback(context);
     const password = canvas.getByLabelText('Пароль');
     await userEvent.type(password, demoPassword);
-    await togglePassword(canvas, 'Пароль');
+    await togglePassword(userEvent, canvas, 'Пароль');
     await expect(password).toHaveValue(demoPassword);
     await expect(apiFetch).not.toHaveBeenCalled();
   },
 };
 
-const submit: NonNullable<Story['play']> = async ({ canvas }) => {
+const submit: NonNullable<Story['play']> = async (context) => {
+  const { canvas } = context;
+  const { userEvent } = demoPlayback(context);
   await userEvent.type(canvas.getByLabelText('Пароль'), demoPassword);
   await userEvent.click(canvas.getByRole('button', { name: 'Войти' }));
 };
@@ -212,6 +225,7 @@ export const RememberMeAndReturnToPage: Story = {
   name: 'Запомнить меня и вернуться на исходную страницу',
   args: { defaultEmail: demoEmail, from: '/warehouses' },
   play: async (context) => {
+    const { userEvent } = demoPlayback(context);
     await userEvent.click(context.canvas.getByLabelText('Запомнить меня'));
     await submit(context);
     await waitFor(() =>
@@ -249,6 +263,7 @@ export const RetryAfterInvalidCredentials: Story = {
     });
   },
   play: async (context) => {
+    const { userEvent } = demoPlayback(context);
     const { canvas } = context;
     const password = canvas.getByLabelText('Пароль');
     await userEvent.type(password, 'incorrect-password');
