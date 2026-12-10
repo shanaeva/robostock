@@ -33,6 +33,101 @@ enum UserRole {
   USER
 }
 
+enum SimulationRunStatus {
+  RUNNING
+  PAUSED
+  STOPPED
+}
+
+enum RobotPhase {
+  IDLE
+  TO_PICKUP
+  LOADING
+  TO_DROPOFF
+  UNLOADING
+}
+
+enum RobotMode {
+  ACTIVE
+  WAITING
+  FAULTY
+}
+
+enum RobotWaitReason {
+  CELL_OCCUPIED
+  SWAP_CONFLICT
+  CYCLE_REJECTED
+  NO_PATH
+  FAULTY_ROBOT_BLOCKING
+  LOWER_PRIORITY
+}
+
+enum TransportTaskStatus {
+  QUEUED
+  IN_PROGRESS
+  COMPLETED
+  ERROR
+}
+
+enum TaskAssignmentStatus {
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+enum RouteAlgorithm {
+  BFS
+  A_STAR
+  COOPERATIVE_A_STAR
+}
+
+enum RouteStatus {
+  ACTIVE
+  REPLACED
+  COMPLETED
+}
+
+enum SimulationEventType {
+  SIMULATION_STARTED
+  SIMULATION_PAUSED
+  SIMULATION_RESUMED
+  SIMULATION_STOPPED
+  TASK_CREATED
+  TASK_ASSIGNED
+  TASK_COMPLETED
+  TASK_ERROR
+  ROBOT_PHASE_CHANGED
+  ROBOT_LOADED
+  ROBOT_UNLOADED
+  ROBOT_WAITING
+  ROBOT_RESUMED
+  ROBOT_BREAKDOWN
+  ROBOT_RECOVERED
+  STEP_DENIED
+  ROUTE_REPLANNED
+  DEADLOCK_DETECTED
+}
+
+enum AlertCategory {
+  DEADLOCK
+  STARVATION
+  BLOCKED_BY_FAULTY_ROBOT
+  UNREACHABLE_TARGET
+  ROBOT_BREAKDOWN
+  TASK_ERROR
+}
+
+enum AlertSeverity {
+  INFO
+  WARNING
+  CRITICAL
+}
+
+enum AlertStatus {
+  OPEN
+  RESOLVED
+}
+
 model User {
   id           String    @id @default(uuid()) @db.Uuid
   email        String    @unique @db.VarChar(254)
@@ -47,6 +142,8 @@ model User {
   codes    EmailCode[]
 
   warehouses Warehouse[]
+
+  createdTasks TransportTask[]
 
   @@index([createdAt(sort: Desc), id(sort: Desc)])
   @@map("users")
@@ -111,6 +208,9 @@ model Warehouse {
   robots    Robot[]
   platforms Platform[]
 
+  simulationRuns SimulationRun[]
+  transportTasks TransportTask[]
+
   @@unique([ownerId, name])
   @@map("warehouses")
 }
@@ -163,15 +263,204 @@ model Station {
 }
 
 model Robot {
-  id          String   @id @default(uuid()) @db.Uuid
-  warehouseId String   @db.Uuid
-  name        String   @db.VarChar(100)
-  x           Int
-  y           Int
-  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  id            String   @id @default(uuid()) @db.Uuid
+  warehouseId   String   @db.Uuid
+  carriedTaskId String?  @db.Uuid
+  name          String   @db.VarChar(100)
+  x             Int
+  y             Int
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+
+  warehouse    Warehouse      @relation(fields: [warehouseId], references: [id], onDelete: Cascade)
+  assignedTask TransportTask? @relation("AssignedRobot")
+  carriedTask  TransportTask? @relation("CarriedTask", fields: [carriedTaskId, id], references: [id, assignedRobotId], onDelete: NoAction, onUpdate: NoAction)
+
+  runtimeStates    RobotRuntimeState[]
+  taskAssignments  TaskAssignment[]
+  routes           Route[]
+  simulationEvents SimulationEvent[]
+  alerts           Alert[]
+
+  @@unique([warehouseId, x, y])
+  @@unique([id, warehouseId])
+  @@unique([carriedTaskId, id])
+  @@map("robots")
+}
+
+model SimulationRun {
+  id             String              @id @default(uuid()) @db.Uuid
+  warehouseId    String              @db.Uuid
+  status         SimulationRunStatus @default(RUNNING)
+  tickDurationMs Int                 @default(500)
+  currentTick    BigInt              @default(0)
+  startedAt      DateTime            @default(now()) @db.Timestamptz(3)
+  endedAt        DateTime?           @db.Timestamptz(3)
 
   warehouse Warehouse @relation(fields: [warehouseId], references: [id], onDelete: Cascade)
 
-  @@unique([warehouseId, x, y])
-  @@map("robots")
+  robotStates     RobotRuntimeState[]
+  taskAssignments TaskAssignment[]
+  routes          Route[]
+  events          SimulationEvent[]
+  alerts          Alert[]
+
+  @@index([warehouseId, startedAt(sort: Desc), id(sort: Desc)])
+  @@map("simulation_runs")
+}
+
+model RobotRuntimeState {
+  id               String           @id @default(uuid()) @db.Uuid
+  simulationRunId  String           @db.Uuid
+  robotId          String           @db.Uuid
+  x                Int
+  y                Int
+  targetX          Int?
+  targetY          Int?
+  phase            RobotPhase       @default(IDLE)
+  mode             RobotMode        @default(ACTIVE)
+  waitReason       RobotWaitReason?
+  waitingSinceTick BigInt?
+  updatedTick      BigInt           @default(0)
+
+  simulationRun SimulationRun @relation(fields: [simulationRunId], references: [id], onDelete: Cascade)
+  robot         Robot         @relation(fields: [robotId], references: [id], onDelete: Cascade)
+
+  @@unique([simulationRunId, robotId])
+  @@unique([simulationRunId, x, y])
+  @@index([robotId])
+  @@map("robot_runtime_states")
+}
+
+model TransportTask {
+  id              String              @id @default(uuid()) @db.Uuid
+  warehouseId     String              @db.Uuid
+  assignedRobotId String?             @db.Uuid
+  createdByUserId String?             @db.Uuid
+  pickupX         Int
+  pickupY         Int
+  dropoffX        Int
+  dropoffY        Int
+  status          TransportTaskStatus @default(QUEUED)
+  errorReason     String?             @db.VarChar(100)
+  createdAt       DateTime            @default(now()) @db.Timestamptz(3)
+  completedAt     DateTime?           @db.Timestamptz(3)
+
+  warehouse      Warehouse @relation(fields: [warehouseId], references: [id], onDelete: Cascade)
+  assignedRobot  Robot?    @relation("AssignedRobot", fields: [assignedRobotId, warehouseId], references: [id, warehouseId], onDelete: NoAction, onUpdate: NoAction)
+  carriedByRobot Robot?    @relation("CarriedTask")
+  createdByUser  User?     @relation(fields: [createdByUserId], references: [id], onDelete: SetNull)
+
+  assignments      TaskAssignment[]
+  simulationEvents SimulationEvent[]
+  alerts           Alert[]
+
+  @@unique([id, assignedRobotId])
+  @@unique([assignedRobotId, warehouseId])
+  @@index([warehouseId, createdAt, id])
+  @@index([warehouseId, status, createdAt, id])
+  @@index([createdByUserId])
+  @@map("transport_tasks")
+}
+
+model TaskAssignment {
+  id              String               @id @default(uuid()) @db.Uuid
+  simulationRunId String               @db.Uuid
+  taskId          String               @db.Uuid
+  robotId         String               @db.Uuid
+  status          TaskAssignmentStatus @default(ACTIVE)
+  assignedTick    BigInt
+  assignedAt      DateTime             @default(now()) @db.Timestamptz(3)
+  finishedAt      DateTime?            @db.Timestamptz(3)
+
+  simulationRun SimulationRun @relation(fields: [simulationRunId], references: [id], onDelete: Cascade)
+  task          TransportTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  robot         Robot         @relation(fields: [robotId], references: [id], onDelete: Cascade)
+
+  routes Route[]
+
+  @@index([simulationRunId])
+  @@index([taskId])
+  @@index([robotId])
+  @@map("task_assignments")
+}
+
+model Route {
+  id              String         @id @default(uuid()) @db.Uuid
+  simulationRunId String         @db.Uuid
+  robotId         String         @db.Uuid
+  assignmentId    String?        @db.Uuid
+  targetX         Int
+  targetY         Int
+  currentStep     Int            @default(0)
+  algorithm       RouteAlgorithm
+  status          RouteStatus    @default(ACTIVE)
+  createdTick     BigInt
+
+  simulationRun SimulationRun   @relation(fields: [simulationRunId], references: [id], onDelete: Cascade)
+  robot         Robot           @relation(fields: [robotId], references: [id], onDelete: Cascade)
+  assignment    TaskAssignment? @relation(fields: [assignmentId], references: [id], onDelete: SetNull)
+
+  steps RouteStep[]
+
+  @@index([simulationRunId, robotId])
+  @@index([robotId])
+  @@index([assignmentId])
+  @@map("routes")
+}
+
+model RouteStep {
+  id         String @id @default(uuid()) @db.Uuid
+  routeId    String @db.Uuid
+  stepNumber Int
+  x          Int
+  y          Int
+
+  route Route @relation(fields: [routeId], references: [id], onDelete: Cascade)
+
+  @@unique([routeId, stepNumber])
+  @@map("route_steps")
+}
+
+model SimulationEvent {
+  id              String              @id @default(uuid()) @db.Uuid
+  sequence        BigInt              @default(autoincrement())
+  simulationRunId String              @db.Uuid
+  robotId         String?             @db.Uuid
+  taskId          String?             @db.Uuid
+  tick            BigInt
+  eventType       SimulationEventType
+  payload         Json?
+  createdAt       DateTime            @default(now()) @db.Timestamptz(3)
+
+  simulationRun SimulationRun  @relation(fields: [simulationRunId], references: [id], onDelete: Cascade)
+  robot         Robot?         @relation(fields: [robotId], references: [id], onDelete: SetNull)
+  task          TransportTask? @relation(fields: [taskId], references: [id], onDelete: SetNull)
+
+  @@unique([simulationRunId, sequence])
+  @@index([robotId])
+  @@index([taskId])
+  @@map("simulation_events")
+}
+
+model Alert {
+  id              String        @id @default(uuid()) @db.Uuid
+  simulationRunId String        @db.Uuid
+  robotId         String?       @db.Uuid
+  taskId          String?       @db.Uuid
+  category        AlertCategory
+  severity        AlertSeverity
+  message         String
+  status          AlertStatus   @default(OPEN)
+  createdTick     BigInt
+  createdAt       DateTime      @default(now()) @db.Timestamptz(3)
+  resolvedAt      DateTime?     @db.Timestamptz(3)
+
+  simulationRun SimulationRun  @relation(fields: [simulationRunId], references: [id], onDelete: Cascade)
+  robot         Robot?         @relation(fields: [robotId], references: [id], onDelete: SetNull)
+  task          TransportTask? @relation(fields: [taskId], references: [id], onDelete: SetNull)
+
+  @@index([simulationRunId, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([robotId])
+  @@index([taskId])
+  @@map("alerts")
 }
