@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { Server } from 'node:http';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
@@ -5,6 +6,7 @@ import request from 'supertest';
 import { expect, vi } from 'vitest';
 import { configureApp } from '../src/configure-app.js';
 import { hashPassword } from '../src/modules/auth/auth.crypto.js';
+import { SimulationRunnerService } from '../src/modules/simulation/simulation-runner.service.js';
 import { simulationRunSchema } from '../src/modules/simulation/simulation.schemas.js';
 import type { PrismaService } from '../src/prisma/prisma.service.js';
 
@@ -15,12 +17,19 @@ export type Session = Awaited<ReturnType<typeof login>>;
 export type World = Awaited<ReturnType<typeof createWorld>>;
 export type RunCommand = 'pause' | 'resume' | 'stop';
 
-export async function startTestApp(): Promise<TestApp> {
+export async function startTestApp({
+  isTicking = false,
+} = {}): Promise<TestApp> {
   process.env.AUTH_RATE_LIMIT_ENABLED = 'false';
   const { AppModule } = await import('../src/app.module.js');
-  const testingModule = await Test.createTestingModule({
-    imports: [AppModule],
-  }).compile();
+  const builder = Test.createTestingModule({ imports: [AppModule] });
+
+  if (!isTicking) {
+    builder
+      .overrideProvider(SimulationRunnerService)
+      .useValue({ start: () => undefined });
+  }
+  const testingModule = await builder.compile();
   const app = testingModule.createNestApplication<TestApp>({ logger: false });
   configureApp(app);
   await app.listen(0, '127.0.0.1');
@@ -195,19 +204,19 @@ export async function removeEventFailure(prisma: PrismaService): Promise<void> {
   await prisma.$executeRaw`DROP FUNCTION IF EXISTS fail_simulation_event CASCADE`;
 }
 
-export async function queueOnWarehouse(
+export async function queueOnWarehouse<T>(
   prisma: PrismaService,
   warehouseId: string,
-  requests: readonly (() => request.Test)[],
-): Promise<request.Response[]> {
-  const pending: Promise<request.Response>[] = [];
+  requests: readonly (() => PromiseLike<T>)[],
+): Promise<T[]> {
+  const pending: Promise<T>[] = [];
   await prisma.$transaction(
     async (tx) => {
       await tx.$queryRaw`
         SELECT id FROM warehouses WHERE id = ${warehouseId}::uuid FOR UPDATE
       `;
       for (const send of requests) {
-        pending.push(send().then((response) => response));
+        pending.push(Promise.resolve(send()));
         await vi.waitFor(
           async () => {
             const blocked = await prisma.$queryRaw<{ pid: number }[]>`
@@ -224,4 +233,85 @@ export async function queueOnWarehouse(
   );
 
   return Promise.all(pending);
+}
+
+export type MapWorld = Awaited<ReturnType<typeof createMapWorld>>;
+
+export async function createMapWorld(
+  prisma: PrismaService,
+  ownerId: string,
+  rows: readonly string[],
+  trips: Readonly<Record<string, string>> = {},
+) {
+  const idPrefix = randomUUID().slice(0, 24);
+  const cells = rows.flatMap((row, y) =>
+    row.split('').map((symbol, x) => ({ symbol, x, y })),
+  );
+  const pick = (symbol: string) =>
+    cells
+      .filter((cell) => cell.symbol === symbol)
+      .map(({ x, y }) => ({ x, y }));
+  const find = (symbol: string) => {
+    const [cell] = pick(symbol);
+
+    if (!cell) {
+      throw new Error(`The map has no "${symbol}".`);
+    }
+
+    return cell;
+  };
+  const robotId = (letter: string) =>
+    `${idPrefix}${letter.charCodeAt(0).toString(16).padStart(12, '0')}`;
+  const letters = cells
+    .map(({ symbol }) => symbol)
+    .filter((symbol) => /[a-z]/.test(symbol));
+
+  const { id: warehouseId } = await prisma.warehouse.create({
+    data: {
+      ownerId,
+      name: idPrefix,
+      width: rows[0]?.length ?? 0,
+      height: rows.length,
+      obstacles: { create: pick('#') },
+      stations: {
+        create: pick('+').map((cell) => ({
+          ...cell,
+          name: 'Charger',
+          direction: 'north' as const,
+        })),
+      },
+      platforms: {
+        create: pick('=').map((cell) => ({
+          ...cell,
+          kind: 'receiving' as const,
+        })),
+      },
+      robots: {
+        create: letters.map((letter) => ({
+          id: robotId(letter),
+          name: letter,
+          ...find(letter),
+        })),
+      },
+    },
+  });
+  const taskIds = new Map<string, string>();
+
+  for (const [letter, symbol] of Object.entries(trips)) {
+    const target = find(symbol);
+    const { id } = await prisma.transportTask.create({
+      data: {
+        warehouseId,
+        status: 'IN_PROGRESS',
+        assignedRobotId: robotId(letter),
+        pickupX: target.x,
+        pickupY: target.y,
+        dropoffX: find(letter).x,
+        dropoffY: find(letter).y,
+      },
+    });
+    taskIds.set(letter, id);
+  }
+
+  return { warehouseId, robotId, find, taskIds };
 }

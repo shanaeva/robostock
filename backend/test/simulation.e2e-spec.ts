@@ -1062,7 +1062,10 @@ describe('Simulation API with PostgreSQL', () => {
         .sort(),
     ).toEqual([
       'getActiveSimulation',
+      'getSimulationRobot',
+      'getSimulationRobotRoute',
       'getSimulationRun',
+      'listSimulationRobots',
       'listSimulationRuns',
       'pauseSimulation',
       'resumeSimulation',

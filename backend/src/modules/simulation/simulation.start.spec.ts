@@ -126,12 +126,16 @@ describe('findStartProblem', () => {
   });
 
   it.each([
-    ['the pickup', { x: 2, y: 3 }, '(2, 3)'],
-    ['the dropoff', { x: 7, y: 8 }, '(7, 8)'],
-  ])('rejects an obstacle on %s of a task', (_name, obstacle, cell) => {
+    ['obstacles', 'pickup', { x: 2, y: 3 }, '(2, 3)'],
+    ['obstacles', 'dropoff', { x: 7, y: 8 }, '(7, 8)'],
+    ['stations', 'pickup', { x: 2, y: 3 }, '(2, 3)'],
+    ['stations', 'dropoff', { x: 7, y: 8 }, '(7, 8)'],
+    ['platforms', 'pickup', { x: 2, y: 3 }, '(2, 3)'],
+    ['platforms', 'dropoff', { x: 7, y: 8 }, '(7, 8)'],
+  ] as const)('rejects %s on the %s of a task', (objects, _, point, cell) => {
     expect(
       findStartProblem(
-        makeWarehouse({ robots: [emptyRobot], obstacles: [obstacle] }),
+        makeWarehouse({ robots: [emptyRobot], [objects]: [point] }),
       ),
     ).toBe(
       `Робот «R-1» не может продолжить задание: клетка ${cell} недоступна.`,
@@ -148,6 +152,11 @@ describe('findStartProblem', () => {
     expect(findStartProblem(makeWarehouse({ robots }))).toContain(
       'не может продолжить задание',
     );
+  });
+
+  it('accepts a target occupied by another robot', () => {
+    const robots = [emptyRobot, { ...idleRobot, name: 'R-2', x: 2, y: 3 }];
+    expect(findStartProblem(makeWarehouse({ robots }))).toBeNull();
   });
 
   it('ignores a blocked pickup once the cargo is on the robot', () => {

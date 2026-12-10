@@ -69,7 +69,6 @@ export function findStartProblem(warehouse: StartingWarehouse): string | null {
   if (robots.length === 0) {
     return 'На складе нет роботов.';
   }
-  const blockedCells = toKeys(obstacles);
   const occupiedCells = toKeys([...obstacles, ...stations, ...platforms]);
   const isOutside = ({ x, y }: Cell): boolean =>
     x < 0 || x >= width || y < 0 || y >= height;
@@ -82,7 +81,7 @@ export function findStartProblem(warehouse: StartingWarehouse): string | null {
     }
 
     for (const target of remainingTargets(robot)) {
-      if (isOutside(target) || blockedCells.has(cellKey(target.x, target.y))) {
+      if (isOutside(target) || occupiedCells.has(cellKey(target.x, target.y))) {
         return `Робот «${name}» не может продолжить задание: клетка (${String(target.x)}, ${String(target.y)}) недоступна.`;
       }
     }

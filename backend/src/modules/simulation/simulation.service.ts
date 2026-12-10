@@ -20,6 +20,7 @@ import type {
   StartSimulationInput,
 } from './simulation.schemas.js';
 import { createInitialState, findStartProblem } from './simulation.start.js';
+import { SimulationRunnerService } from './simulation-runner.service.js';
 import { stopRun } from './stop-run.js';
 
 const WAREHOUSE_NOT_FOUND = 'Склад не найден.';
@@ -68,14 +69,18 @@ function toResponse(run: SimulationRun): SimulationRunResponse {
 
 @Injectable()
 export class SimulationService {
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+  constructor(
+    @Inject(PrismaService) private readonly prisma: PrismaService,
+    @Inject(SimulationRunnerService)
+    private readonly runner: SimulationRunnerService,
+  ) {}
 
-  start(
+  async start(
     ownerId: string,
     warehouseId: string,
     { tickDurationMs }: StartSimulationInput,
   ): Promise<SimulationRunResponse> {
-    return runWarehouseTransaction(this.prisma, async (tx) => {
+    const started = await runWarehouseTransaction(this.prisma, async (tx) => {
       if (!(await lockOwnedWarehouse(tx, warehouseId, ownerId))) {
         throw new NotFoundException(WAREHOUSE_NOT_FOUND);
       }
@@ -114,6 +119,9 @@ export class SimulationService {
 
       return toResponse(run);
     });
+    this.runTicks(ownerId, started);
+
+    return started;
   }
 
   pause(ownerId: string, runId: string): Promise<SimulationRunResponse> {
@@ -136,8 +144,8 @@ export class SimulationService {
     });
   }
 
-  resume(ownerId: string, runId: string): Promise<SimulationRunResponse> {
-    return this.changeRun(ownerId, runId, async (tx, run) => {
+  async resume(ownerId: string, runId: string): Promise<SimulationRunResponse> {
+    const resumed = await this.changeRun(ownerId, runId, async (tx, run) => {
       if (run.status !== 'PAUSED') {
         throw new ConflictException(
           'Продолжить можно только приостановленную симуляцию.',
@@ -154,6 +162,9 @@ export class SimulationService {
         },
       });
     });
+    this.runTicks(ownerId, resumed);
+
+    return resumed;
   }
 
   stop(ownerId: string, runId: string): Promise<SimulationRunResponse> {
@@ -229,6 +240,13 @@ export class SimulationService {
     const last = runs.length > limit ? page.at(-1) : undefined;
 
     return { items: page.map(toResponse), nextCursor: last?.id ?? null };
+  }
+
+  private runTicks(
+    ownerId: string,
+    { id: runId, warehouseId, tickDurationMs }: SimulationRunResponse,
+  ): void {
+    this.runner.start({ runId, warehouseId, ownerId, tickDurationMs });
   }
 
   private changeRun(

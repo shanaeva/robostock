@@ -74,16 +74,24 @@ function createPrismaMock() {
 }
 
 describe('SimulationService', () => {
+  const ticking = {
+    runId: RUN_ID,
+    warehouseId: WAREHOUSE_ID,
+    ownerId: OWNER_ID,
+    tickDurationMs: 500,
+  };
+  const runner = { start: vi.fn() };
   let prisma: ReturnType<typeof createPrismaMock>;
   let service: SimulationService;
 
   beforeEach(() => {
+    runner.start.mockReset();
     prisma = createPrismaMock();
     prisma.$transaction.mockImplementation(
       (work: (tx: typeof prisma) => unknown) => work(prisma),
     );
     prisma.$queryRaw.mockResolvedValue([{ width: 10, height: 10 }]);
-    service = new SimulationService(prisma as never);
+    service = new SimulationService(prisma as never, runner as never);
   });
 
   describe('start', () => {
@@ -187,6 +195,33 @@ describe('SimulationService', () => {
 
       await expect(start()).rejects.toBe(failure);
     });
+
+    it('starts ticking once the transaction is committed', async () => {
+      prisma.$transaction.mockImplementation(
+        async (work: (tx: typeof prisma) => Promise<unknown>) => {
+          const result = await work(prisma);
+          expect(runner.start).not.toHaveBeenCalled();
+
+          return result;
+        },
+      );
+
+      await start();
+
+      expect(runner.start).toHaveBeenCalledExactlyOnceWith(ticking);
+    });
+
+    it('does not start ticking when the commit fails', async () => {
+      prisma.$transaction.mockImplementation(
+        async (work: (tx: typeof prisma) => Promise<unknown>) => {
+          await work(prisma);
+          throw new Error('commit failed');
+        },
+      );
+
+      await expect(start()).rejects.toThrow('commit failed');
+      expect(runner.start).not.toHaveBeenCalled();
+    });
   });
 
   describe('lifecycle commands', () => {
@@ -219,6 +254,28 @@ describe('SimulationService', () => {
           where: { id: RUN_ID },
           data: { status: next, events: { create: { tick: 7n, eventType } } },
         });
+      },
+    );
+
+    it('resume starts ticking again', async () => {
+      prisma.simulationRun.findUniqueOrThrow.mockResolvedValue({
+        ...run,
+        status: 'PAUSED',
+      });
+
+      await service.resume(OWNER_ID, RUN_ID);
+
+      expect(runner.start).toHaveBeenCalledExactlyOnceWith(ticking);
+    });
+
+    it.each(['pause', 'stop'] as const)(
+      '%s does not start ticking',
+      async (command) => {
+        prisma.simulationRun.findUniqueOrThrow.mockResolvedValue(run);
+
+        await service[command](OWNER_ID, RUN_ID);
+
+        expect(runner.start).not.toHaveBeenCalled();
       },
     );
 
@@ -269,6 +326,7 @@ describe('SimulationService', () => {
       });
       expect(prisma.simulationRun.update).not.toHaveBeenCalled();
       expect(prisma.taskAssignment.updateMany).not.toHaveBeenCalled();
+      expect(runner.start).not.toHaveBeenCalled();
     });
 
     it.each(['pause', 'resume', 'stop'] as const)(
