@@ -5,6 +5,7 @@ import {
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
+import { WAREHOUSE_IN_SIMULATION } from '../simulation/active-run.js';
 import type { ObjectChange } from './warehouse-map.schemas.js';
 import {
   validateObjectChanges,
@@ -18,6 +19,7 @@ export interface WarehouseMapTransaction {
     warehouseId: string,
     ownerId: string,
   ): Promise<WarehouseMapState | null>;
+  hasActiveSimulation(warehouseId: string): Promise<boolean>;
   applyOperations(
     warehouseId: string,
     operations: readonly ObjectChange[],
@@ -40,6 +42,8 @@ const operationFailureMessages: Record<OperationFailureReason, string> = {
   CELL_OCCUPIED: 'Cell is already occupied',
   STATION_HAS_ADJACENT_ROBOT:
     'Station cannot be deleted while a robot is adjacent to it',
+  ROBOT_HAS_UNFINISHED_TASK:
+    'Robot cannot be deleted while it has an unfinished task',
 };
 
 function toHttpException(failure: ValidationFailure): Error {
@@ -81,6 +85,10 @@ export class WarehouseMapService {
       if (!map) {
         // Same answer as Warehouse Management for missing and foreign ids.
         throw new NotFoundException('Склад не найден.');
+      }
+
+      if (await transaction.hasActiveSimulation(warehouseId)) {
+        throw new ConflictException(WAREHOUSE_IN_SIMULATION);
       }
 
       const result = validateObjectChanges(map, changes);

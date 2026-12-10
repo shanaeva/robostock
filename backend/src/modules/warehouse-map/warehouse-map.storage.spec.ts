@@ -24,6 +24,7 @@ describe('PrismaWarehouseMapStorage', () => {
     $executeRaw: vi.fn(),
     $queryRaw: vi.fn(),
     warehouse: { update: vi.fn() },
+    simulationRun: { findFirst: vi.fn() },
     obstacle: delegate(),
     station: delegate(),
     robot: delegate(),
@@ -41,6 +42,7 @@ describe('PrismaWarehouseMapStorage', () => {
     tx.$queryRaw.mockReset();
     tx.$queryRaw.mockResolvedValue([{ width: 20, height: 20 }]);
     tx.warehouse.update.mockReset();
+    tx.simulationRun.findFirst.mockReset();
     for (const model of [tx.obstacle, tx.station, tx.robot, tx.platform]) {
       model.findMany.mockReset().mockResolvedValue([]);
       model.create.mockReset().mockResolvedValue({});
@@ -117,7 +119,10 @@ describe('PrismaWarehouseMapStorage', () => {
       return Promise.resolve([{ id: 'o', x: 1, y: 2 }]);
     });
     tx.station.findMany.mockResolvedValueOnce([{ id: 's', x: 3, y: 4 }]);
-    tx.robot.findMany.mockResolvedValueOnce([{ id: 'r', x: 3, y: 5 }]);
+    tx.robot.findMany.mockResolvedValueOnce([
+      { id: 'r', x: 3, y: 5, assignedTask: null },
+      { id: 'b', x: 3, y: 3, assignedTask: { id: 't' } },
+    ]);
 
     const map = await run((t) => t.loadWarehouseMap(WAREHOUSE_ID, OWNER_ID));
 
@@ -128,12 +133,43 @@ describe('PrismaWarehouseMapStorage', () => {
       objects: [
         { id: 'o', x: 1, y: 2, objectType: 'obstacle' },
         { id: 's', x: 3, y: 4, objectType: 'station' },
-        { id: 'r', x: 3, y: 5, objectType: 'robot' },
+        {
+          id: 'r',
+          x: 3,
+          y: 5,
+          objectType: 'robot',
+          hasUnfinishedTask: false,
+        },
+        {
+          id: 'b',
+          x: 3,
+          y: 3,
+          objectType: 'robot',
+          hasUnfinishedTask: true,
+        },
       ],
     });
     expect(tx.station.findMany).toHaveBeenCalledWith({
       where: { warehouseId: WAREHOUSE_ID },
       select: { id: true, x: true, y: true },
+    });
+  });
+
+  it.each([
+    ['an active run', { id: 'run' }, true],
+    ['no active run', null, false],
+  ])('detects %s of the warehouse', async (_name, activeRun, expected) => {
+    tx.simulationRun.findFirst.mockResolvedValue(activeRun);
+
+    await expect(run((t) => t.hasActiveSimulation(WAREHOUSE_ID))).resolves.toBe(
+      expected,
+    );
+    expect(tx.simulationRun.findFirst).toHaveBeenCalledWith({
+      where: {
+        warehouseId: WAREHOUSE_ID,
+        status: { in: ['RUNNING', 'PAUSED'] },
+      },
+      select: { id: true },
     });
   });
 

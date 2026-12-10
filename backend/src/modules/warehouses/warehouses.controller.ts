@@ -23,6 +23,7 @@ import {
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiServiceUnavailableResponse,
   ApiTags,
   ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
@@ -130,6 +131,11 @@ export class WarehousesController {
   @ApiNoContentResponse()
   @ApiBadRequestResponse({ standardSchema: apiErrorSchema })
   @ApiNotFoundResponse({ standardSchema: apiErrorSchema })
+  @ApiConflictResponse({
+    description: 'На складе идёт симуляция',
+    standardSchema: apiErrorSchema,
+  })
+  @ApiServiceUnavailableResponse({ standardSchema: apiErrorSchema })
   remove(
     @CurrentOwnerId() ownerId: string,
     @Param('id', { schema: warehouseIdSchema }) id: string,

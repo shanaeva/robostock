@@ -7,6 +7,7 @@ export interface MapObjectSnapshot {
   objectType: MapObjectType;
   x: number;
   y: number;
+  hasUnfinishedTask?: boolean;
 }
 
 export interface WarehouseMapState {
@@ -20,7 +21,8 @@ export type OperationFailureReason =
   | 'NOT_FOUND'
   | 'OUT_OF_BOUNDS'
   | 'CELL_OCCUPIED'
-  | 'STATION_HAS_ADJACENT_ROBOT';
+  | 'STATION_HAS_ADJACENT_ROBOT'
+  | 'ROBOT_HAS_UNFINISHED_TASK';
 
 export interface OperationFailure {
   index: number;
@@ -52,7 +54,8 @@ interface TrackedObject {
   y: number;
 }
 
-const cellKey = (x: number, y: number): string => `${String(x)},${String(y)}`;
+export const cellKey = (x: number, y: number): string =>
+  `${String(x)},${String(y)}`;
 
 const hasAdjacentCell = (
   cells: ReadonlySet<string>,
@@ -64,6 +67,20 @@ const hasAdjacentCell = (
   cells.has(cellKey(x, y - 1)) ||
   cells.has(cellKey(x, y + 1));
 
+function findStationCells(
+  objects: Iterable<Pick<MapObjectSnapshot, 'objectType' | 'x' | 'y'>>,
+): Set<string> {
+  const cells = new Set<string>();
+
+  for (const { objectType, x, y } of objects) {
+    if (objectType === 'station') {
+      cells.add(cellKey(x, y));
+    }
+  }
+
+  return cells;
+}
+
 export function validateObjectChanges(
   map: WarehouseMapState,
   changes: readonly ObjectChange[],
@@ -71,14 +88,25 @@ export function validateObjectChanges(
   const objects = new Map<string, TrackedObject>();
   const occupied = new Set<string>();
   const robotCells = new Set<string>();
+  const busyRobots = new Set<string>();
+  const dockedRobots = new Map<string, string>();
+  const initialStations = findStationCells(map.objects);
 
-  for (const { id, objectType, x, y } of map.objects) {
+  for (const { id, objectType, x, y, hasUnfinishedTask } of map.objects) {
     const key = cellKey(x, y);
     objects.set(id, { id, objectType, x, y });
     occupied.add(key);
 
     if (objectType === 'robot') {
       robotCells.add(key);
+
+      if (hasAdjacentCell(initialStations, x, y)) {
+        dockedRobots.set(id, key);
+      }
+    }
+
+    if (hasUnfinishedTask) {
+      busyRobots.add(id);
     }
   }
 
@@ -187,6 +215,10 @@ export function validateObjectChanges(
       ) {
         return fail('STATION_HAS_ADJACENT_ROBOT');
       }
+
+      if (busyRobots.has(change.objectId)) {
+        return fail('ROBOT_HAS_UNFINISHED_TASK');
+      }
       const key = cellKey(target.x, target.y);
       objects.delete(change.objectId);
       occupied.delete(key);
@@ -222,16 +254,17 @@ export function validateObjectChanges(
     operations.push(change);
   }
 
-  const stations = new Set<string>();
-
-  for (const { objectType, x, y } of objects.values()) {
-    if (objectType === 'station') {
-      stations.add(cellKey(x, y));
-    }
-  }
+  const stations = findStationCells(objects.values());
 
   for (const { id, createdAt, objectType, x, y } of objects.values()) {
-    if (objectType === 'robot' && !hasAdjacentCell(stations, x, y)) {
+    const needsStation =
+      id === undefined || dockedRobots.get(id) === cellKey(x, y);
+
+    if (
+      objectType === 'robot' &&
+      needsStation &&
+      !hasAdjacentCell(stations, x, y)
+    ) {
       return {
         valid: false,
         failure: {

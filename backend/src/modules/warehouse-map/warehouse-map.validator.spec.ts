@@ -53,7 +53,7 @@ const remove = (
   objectId: string,
 ): ObjectOperation => ({ type: 'delete', objectType, objectId });
 const move = (
-  objectType: 'obstacle' | 'station',
+  objectType: 'obstacle' | 'station' | 'robot',
   objectId: string,
   x: number,
   y: number,
@@ -451,14 +451,119 @@ describe('validateObjectChanges', () => {
       });
     });
 
-    it('rejects an invalid final map for a batch of only no-op moves', () => {
+    it('lets a saved robot stay away from stations', () => {
       const map = makeMap([
         { id: OBSTACLE_ID, objectType: 'obstacle', x: 1, y: 1 },
         { id: ROBOT_ID, objectType: 'robot', x: 9, y: 9 },
       ]);
-      expect(validate([move('obstacle', OBSTACLE_ID, 1, 1)], map)).toEqual(
-        adjacencyFailure(9, 9, { robotId: ROBOT_ID }),
-      );
+      const change = createObstacle(5, 5);
+
+      expect(validate([move('obstacle', OBSTACLE_ID, 1, 1)], map)).toEqual({
+        valid: true,
+        operations: [],
+      });
+      expect(validate([change], map)).toEqual({
+        valid: true,
+        operations: [change],
+      });
+    });
+
+    it.each<[string, ObjectChange]>([
+      ['a move', move('robot', ROBOT_ID, 15, 15)],
+      [
+        'a group move',
+        {
+          type: 'moveGroup',
+          moves: [{ objectType: 'robot', objectId: ROBOT_ID, x: 15, y: 15 }],
+        },
+      ],
+    ])('lets a saved robot leave its stations with %s', (_t, change) => {
+      expect(validate([change])).toEqual({ valid: true, operations: [change] });
+    });
+
+    it.each([
+      ['an obstacle', 1, 1, 'CELL_OCCUPIED'],
+      ['a station', 2, 2, 'CELL_OCCUPIED'],
+      ['a negative cell', -1, 0, 'OUT_OF_BOUNDS'],
+      ['a cell beyond the map', 0, 20, 'OUT_OF_BOUNDS'],
+    ] as const)(
+      'rejects moving a saved robot onto %s',
+      (_target, x, y, reason) => {
+        const change = move('robot', ROBOT_ID, x, y);
+        expect(validate([change])).toEqual({
+          valid: false,
+          failure: { index: 0, reason, change },
+        });
+      },
+    );
+
+    it('rejects moving a saved robot onto another robot', () => {
+      const other: MapObjectSnapshot = {
+        id: MISSING_ID,
+        objectType: 'robot',
+        x: 9,
+        y: 9,
+      };
+      const change = move('robot', ROBOT_ID, 9, 9);
+      expect(validate([change], makeMap([...snapshotObjects, other]))).toEqual({
+        valid: false,
+        failure: { index: 0, reason: 'CELL_OCCUPIED', change },
+      });
+    });
+
+    it('rejects a new robot moved away from stations in its first batch', () => {
+      const created = createRobot(3, 2);
+      expect(
+        validate([created, move('robot', created.objectId, 15, 15)]),
+      ).toEqual(adjacencyFailure(15, 15, { index: 0 }));
+    });
+
+    it('frees the stations of a saved robot that left them', () => {
+      const changes = [
+        move('robot', ROBOT_ID, 15, 15),
+        remove('station', STATION_ID),
+        remove('station', SECOND_STATION_ID),
+      ];
+      expect(validate(changes)).toEqual({ valid: true, operations: changes });
+    });
+
+    it('still protects the station of a robot that returned to its cell', () => {
+      expect(
+        validate([
+          move('robot', ROBOT_ID, 15, 15),
+          move('station', STATION_ID, 10, 10),
+          move('station', SECOND_STATION_ID, 12, 12),
+          move('robot', ROBOT_ID, 2, 3),
+        ]),
+      ).toEqual(adjacencyFailure(2, 3, { robotId: ROBOT_ID }));
+    });
+
+    it('rejects deleting a robot with an unfinished task', () => {
+      const objects = snapshotObjects.map((object) => ({
+        ...object,
+        hasUnfinishedTask: object.id === ROBOT_ID,
+      }));
+      const change = remove('robot', ROBOT_ID);
+
+      expect(
+        validate([createObstacle(5, 5), change], makeMap(objects)),
+      ).toEqual({
+        valid: false,
+        failure: { index: 1, reason: 'ROBOT_HAS_UNFINISHED_TASK', change },
+      });
+    });
+
+    it('lets a robot with an unfinished task move', () => {
+      const objects = snapshotObjects.map((object) => ({
+        ...object,
+        hasUnfinishedTask: object.id === ROBOT_ID,
+      }));
+      const change = move('robot', ROBOT_ID, 15, 15);
+
+      expect(validate([change], makeMap(objects))).toEqual({
+        valid: true,
+        operations: [change],
+      });
     });
 
     it('accepts a valid final map for a batch of only no-op moves', () => {

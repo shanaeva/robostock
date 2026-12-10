@@ -18,6 +18,9 @@ const warehouse = {
 function createPrismaMock() {
   return {
     $transaction: vi.fn(),
+    $executeRaw: vi.fn(),
+    $queryRaw: vi.fn(),
+    simulationRun: { findFirst: vi.fn() },
     warehouse: {
       findMany: vi.fn(),
       count: vi.fn(),
@@ -205,6 +208,9 @@ describe('WarehousesService', () => {
   });
 
   it('deletes an owned warehouse', async () => {
+    runInteractively();
+    prisma.$queryRaw.mockResolvedValue([{ width: 20, height: 10 }]);
+    prisma.simulationRun.findFirst.mockResolvedValue(null);
     prisma.warehouse.delete.mockResolvedValue(warehouse);
 
     await service.remove(ownerId, warehouseId);
@@ -212,6 +218,19 @@ describe('WarehousesService', () => {
     expect(prisma.warehouse.delete).toHaveBeenCalledWith({
       where: { id: warehouseId, ownerId },
     });
+  });
+
+  it('keeps a warehouse with an active simulation', async () => {
+    runInteractively();
+    prisma.$queryRaw.mockResolvedValue([{ width: 20, height: 10 }]);
+    prisma.simulationRun.findFirst.mockResolvedValue({ id: 'run' });
+
+    await expect(service.remove(ownerId, warehouseId)).rejects.toMatchObject({
+      status: 409,
+      message:
+        'Склад нельзя изменить, пока идёт симуляция. Сначала остановите её.',
+    });
+    expect(prisma.warehouse.delete).not.toHaveBeenCalled();
   });
 
   it('rejects renaming a warehouse to a duplicate name', async () => {
@@ -254,17 +273,13 @@ describe('WarehousesService', () => {
   });
 
   it('reports a missing or foreign warehouse as not found on delete', async () => {
-    prisma.warehouse.delete.mockRejectedValue(
-      new Prisma.PrismaClientKnownRequestError('Warehouse record not found', {
-        code: 'P2025',
-        clientVersion: 'unit-test',
-      }),
-    );
+    runInteractively();
+    prisma.$queryRaw.mockResolvedValue([]);
 
     await expect(service.remove(ownerId, warehouseId)).rejects.toMatchObject({
       status: 404,
       message: 'Склад не найден.',
     });
-    expect(prisma.warehouse.findFirst).not.toHaveBeenCalled();
+    expect(prisma.warehouse.delete).not.toHaveBeenCalled();
   });
 });
