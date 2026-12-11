@@ -2,19 +2,26 @@ import { randomUUID } from 'node:crypto';
 import type { Prisma } from '../../generated/prisma/client.js';
 import type { AlertSeverity } from '../../generated/prisma/enums.js';
 import { Grid, isSameCell, type Cell } from './engine/grid.js';
-import type { EngineRobot, Traveller } from './engine/robot-state.js';
+import {
+  saveAssignments,
+  savePhaseChanges,
+  toAssignmentEvents,
+  toPhaseEvents,
+} from './delivery-storage.js';
+import { hasReachedRefuge, type TickResult } from './engine/deliveries.js';
+import type { EngineRobot } from './engine/robot-state.js';
 import type { RobotOutcome, TrafficAlert } from './engine/simulation-engine.js';
 
 interface AlertTemplate {
   severity: AlertSeverity;
-  describe: (robot: Traveller) => string;
+  describe: (robot: EngineRobot) => string;
 }
 
 const ALERT_TEMPLATES: Readonly<Record<TrafficAlert, AlertTemplate>> = {
   UNREACHABLE_TARGET: {
     severity: 'CRITICAL',
-    describe: ({ name, target: { x, y } }) =>
-      `Робот «${name}» не может добраться до клетки (${String(x)}, ${String(y)}): пути нет.`,
+    describe: ({ name, target }) =>
+      `Робот «${name}» не может добраться до клетки (${String(target?.x)}, ${String(target?.y)}): пути нет.`,
   },
   DEADLOCK: {
     severity: 'CRITICAL',
@@ -36,8 +43,13 @@ const ALERT_TEMPLATES: Readonly<Record<TrafficAlert, AlertTemplate>> = {
 const hasMoved = ({ robot, position }: RobotOutcome): boolean =>
   !isSameCell(robot.position, position);
 
-const hasArrived = ({ robot, position }: RobotOutcome): boolean =>
-  isSameCell(robot.target, position);
+const hasArrived = (outcome: RobotOutcome): boolean => {
+  const { target, phase } = outcome.robot;
+
+  return target
+    ? isSameCell(target, outcome.position)
+    : phase === 'IDLE' && hasReachedRefuge(outcome);
+};
 
 const hasChanged = (outcome: RobotOutcome): boolean =>
   hasMoved(outcome) ||
@@ -49,6 +61,9 @@ const hasStartedWaiting = ({ robot, mode }: RobotOutcome): boolean =>
 
 const hasStoppedWaiting = ({ robot, mode }: RobotOutcome): boolean =>
   robot.mode === 'WAITING' && mode !== 'WAITING';
+
+const hasProgressed = (outcome: RobotOutcome): boolean =>
+  hasStoppedWaiting(outcome) && outcome.robot.refuge === null;
 
 const toIds = (outcomes: readonly RobotOutcome[]): string[] =>
   outcomes.map(({ robot }) => robot.id);
@@ -84,6 +99,21 @@ export function loadRobots(
       CASE WHEN step.id IS NOT NULL THEN
         json_build_object('x', step.x, 'y', step.y)
       END AS "nextStep",
+      CASE
+        WHEN (route."targetX", route."targetY")
+          IS DISTINCT FROM (state."targetX", state."targetY")
+          AND route.id IS NOT NULL
+        THEN json_build_object('x', route."targetX", 'y', route."targetY")
+      END AS refuge,
+      CASE WHEN task.id IS NOT NULL THEN
+        json_build_object(
+          'id', task.id,
+          'pickup', json_build_object('x', task."pickupX", 'y', task."pickupY"),
+          'dropoff',
+          json_build_object('x', task."dropoffX", 'y', task."dropoffY")
+        )
+      END AS task,
+      assignment."assignedTick"::float8 AS "assignedTick",
       state.phase,
       state.mode,
       state."waitReason",
@@ -94,11 +124,21 @@ export function loadRobots(
       ON route."simulationRunId" = state."simulationRunId"
       AND route."robotId" = state."robotId"
       AND route.status = 'ACTIVE'
-      AND route."targetX" = state."targetX"
-      AND route."targetY" = state."targetY"
+      AND (
+        route."assignmentId" IS NULL
+        OR (
+          route."targetX" = state."targetX"
+          AND route."targetY" = state."targetY"
+        )
+      )
     LEFT JOIN route_steps AS step
       ON step."routeId" = route.id
       AND step."stepNumber" = route."currentStep" + 1
+    LEFT JOIN transport_tasks AS task ON task."assignedRobotId" = robot.id
+    LEFT JOIN task_assignments AS assignment
+      ON assignment."simulationRunId" = state."simulationRunId"
+      AND assignment."robotId" = state."robotId"
+      AND assignment.status = 'ACTIVE'
     WHERE state."simulationRunId" = ${simulationRunId}::uuid
   `;
 }
@@ -151,11 +191,20 @@ async function createRoutes(
   tick: number,
   outcomes: readonly RobotOutcome[],
 ): Promise<void> {
-  const routes = outcomes.flatMap(({ robot, newPath }) =>
-    newPath
-      ? [{ id: randomUUID(), robot, cells: [robot.position, ...newPath] }]
-      : [],
-  );
+  const routes = outcomes.flatMap(({ robot, newPath }) => {
+    const target = robot.refuge ?? robot.target;
+
+    return newPath && target
+      ? [
+          {
+            id: randomUUID(),
+            robot,
+            target,
+            cells: [robot.position, ...newPath],
+          },
+        ]
+      : [];
+  });
 
   if (routes.length === 0) {
     return;
@@ -173,13 +222,13 @@ async function createRoutes(
     assignments.map((assignment) => [assignment.robotId, assignment.id]),
   );
   await tx.route.createMany({
-    data: routes.map(({ id, robot }) => ({
+    data: routes.map(({ id, robot, target }) => ({
       id,
       simulationRunId,
       robotId: robot.id,
-      assignmentId: assignmentIds.get(robot.id) ?? null,
-      targetX: robot.target.x,
-      targetY: robot.target.y,
+      assignmentId: robot.refuge ? null : (assignmentIds.get(robot.id) ?? null),
+      targetX: target.x,
+      targetY: target.y,
       algorithm: 'BFS',
       createdTick: tick,
     })),
@@ -220,7 +269,7 @@ async function saveAlerts(
   tick: number,
   outcomes: readonly RobotOutcome[],
 ): Promise<void> {
-  const resumedIds = toIds(outcomes.filter(hasStoppedWaiting));
+  const resumedIds = toIds(outcomes.filter(hasProgressed));
   const alerts = outcomes.flatMap(({ robot, alert }) => {
     if (!alert) {
       return [];
@@ -231,6 +280,7 @@ async function saveAlerts(
       {
         simulationRunId,
         robotId: robot.id,
+        taskId: robot.task?.id ?? null,
         category: alert,
         severity,
         message: describe(robot),
@@ -247,8 +297,41 @@ async function saveAlerts(
   }
 
   if (alerts.length > 0) {
-    await tx.alert.createMany({ data: alerts });
+    const openAlerts = await tx.alert.findMany({
+      where: { simulationRunId, status: 'OPEN' },
+      select: { robotId: true, category: true },
+    });
+    await tx.alert.createMany({
+      data: alerts.filter(
+        ({ robotId, category }) =>
+          !openAlerts.some(
+            (open) => open.robotId === robotId && open.category === category,
+          ),
+      ),
+    });
   }
+}
+
+async function saveSlowRobots(
+  tx: Prisma.TransactionClient,
+  simulationRunId: string,
+  tick: number,
+  slowRobots: readonly EngineRobot[],
+): Promise<void> {
+  if (slowRobots.length === 0) {
+    return;
+  }
+
+  await tx.alert.createMany({
+    data: slowRobots.map(({ name, task }) => ({
+      simulationRunId,
+      taskId: task?.id ?? null,
+      category: 'STARVATION',
+      severity: 'WARNING',
+      message: `Робот «${name}» слишком долго выполняет задание.`,
+      createdTick: tick,
+    })),
+  });
 }
 
 function toEvents(
@@ -289,19 +372,24 @@ async function saveEvents(
   tx: Prisma.TransactionClient,
   simulationRunId: string,
   tick: number,
-  outcomes: readonly RobotOutcome[],
+  { assignments, outcomes, phaseChanges }: TickResult,
 ): Promise<void> {
-  const events = outcomes.flatMap((outcome) =>
-    toEvents(outcome).map((event) => ({
-      ...event,
-      simulationRunId,
-      robotId: outcome.robot.id,
-      tick,
-    })),
-  );
+  const events = [
+    ...assignments.flatMap(toAssignmentEvents),
+    ...outcomes.flatMap((outcome) =>
+      toEvents(outcome).map((event) => ({
+        ...event,
+        robotId: outcome.robot.id,
+        taskId: outcome.robot.task?.id ?? null,
+      })),
+    ),
+    ...phaseChanges.flatMap(toPhaseEvents),
+  ];
 
   if (events.length > 0) {
-    await tx.simulationEvent.createMany({ data: events });
+    await tx.simulationEvent.createMany({
+      data: events.map((event) => ({ ...event, simulationRunId, tick })),
+    });
   }
 }
 
@@ -309,13 +397,18 @@ export async function saveTick(
   tx: Prisma.TransactionClient,
   simulationRunId: string,
   tick: number,
-  outcomes: readonly RobotOutcome[],
+  result: TickResult,
 ): Promise<void> {
+  const { assignments, outcomes, phaseChanges, slowRobots } = result;
+
+  await saveAssignments(tx, simulationRunId, tick, assignments);
   await saveRobots(tx, simulationRunId, tick, outcomes);
   await createRoutes(tx, simulationRunId, tick, outcomes);
   await advanceRoutes(tx, simulationRunId, outcomes);
   await saveAlerts(tx, simulationRunId, tick, outcomes);
-  await saveEvents(tx, simulationRunId, tick, outcomes);
+  await saveSlowRobots(tx, simulationRunId, tick, slowRobots);
+  await savePhaseChanges(tx, simulationRunId, tick, phaseChanges);
+  await saveEvents(tx, simulationRunId, tick, result);
   await tx.simulationRun.update({
     where: { id: simulationRunId },
     data: { currentTick: tick },

@@ -203,7 +203,7 @@ describe('planTraffic', () => {
         condition: waiting(START),
       });
       const result = plan(
-        [robot, makeRobot('b', occupied)],
+        [robot, makeRobot('b', occupied, { phase: 'LOADING' })],
         RETRY,
         new Grid(3, 1),
       );

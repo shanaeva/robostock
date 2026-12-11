@@ -281,10 +281,22 @@ export async function createMapWorld(
         })),
       },
       platforms: {
-        create: pick('=').map((cell) => ({
-          ...cell,
-          kind: 'receiving' as const,
-        })),
+        create: [
+          ...pick('=').map((cell) => ({
+            ...cell,
+            kind: 'receiving' as const,
+          })),
+          ...pick('<').map((cell) => ({
+            ...cell,
+            id: robotId('<'),
+            kind: 'receiving' as const,
+          })),
+          ...pick('>').map((cell) => ({
+            ...cell,
+            id: robotId('>'),
+            kind: 'shipping' as const,
+          })),
+        ],
       },
       robots: {
         create: letters.map((letter) => ({
@@ -313,5 +325,14 @@ export async function createMapWorld(
     taskIds.set(letter, id);
   }
 
-  return { warehouseId, robotId, find, taskIds };
+  return {
+    warehouseId,
+    robotId,
+    find,
+    taskIds,
+    platforms: {
+      pickupPlatformId: robotId('<'),
+      dropoffPlatformId: robotId('>'),
+    },
+  };
 }

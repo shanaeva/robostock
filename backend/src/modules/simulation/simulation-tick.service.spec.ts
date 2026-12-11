@@ -67,6 +67,47 @@ describe('SimulationTickService', () => {
     expect(prisma.simulationRun.update).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['nothing more for a busy robot', { phase: 'TO_PICKUP' }, 0],
+    ['the queue for a free robot', { phase: 'IDLE' }, 1],
+    [
+      'the reserved cells for a waiting robot',
+      { phase: 'TO_PICKUP', mode: 'WAITING', waitReason: 'CELL_OCCUPIED' },
+      1,
+    ],
+    [
+      'the reserved cells for a robot that steps aside',
+      { phase: 'TO_PICKUP', refuge: { x: 0, y: 0 } },
+      1,
+    ],
+  ])('loads %s', async (_name, state, extraQueries) => {
+    prisma.$queryRaw
+      .mockReset()
+      .mockResolvedValueOnce([{ width: 5, height: 5 }])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([
+        {
+          id: 'robot',
+          name: 'R-1',
+          position: { x: 0, y: 0 },
+          target: null,
+          nextStep: null,
+          refuge: null,
+          task: null,
+          assignedTick: null,
+          mode: 'ACTIVE',
+          waitReason: null,
+          waitingSinceTick: 1,
+          ...state,
+        },
+      ])
+      .mockResolvedValue([]);
+
+    await service.tick(run);
+
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(3 + extraQueries);
+  });
+
   it('reports a busy warehouse as 503', async () => {
     prisma.$transaction.mockRejectedValue(
       new Prisma.PrismaClientKnownRequestError('busy', {

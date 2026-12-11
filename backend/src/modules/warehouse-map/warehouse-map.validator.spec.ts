@@ -712,3 +712,223 @@ describe('validateObjectChanges', () => {
     });
   });
 });
+
+describe('validateObjectChanges with transport tasks', () => {
+  const RECEIVING_ID = '55555555-5555-4555-8555-555555555555';
+  const SHIPPING_ID = '66666666-6666-4666-8666-666666666666';
+  const reservedCell = { x: 7, y: 7 };
+
+  const makeTaskMap = (
+    receiving: Partial<MapObjectSnapshot> = {},
+    reservedCells = [reservedCell],
+  ): WarehouseMapState => ({
+    ...makeMap([
+      ...snapshotObjects,
+      { id: RECEIVING_ID, objectType: 'receiving', x: 8, y: 7, ...receiving },
+      { id: SHIPPING_ID, objectType: 'shipping', x: 12, y: 12 },
+    ]),
+    reservedCells,
+  });
+  const apply = (map: WarehouseMapState, ...changes: ObjectChange[]) => {
+    const result = validateObjectChanges(map, changes);
+
+    return result.valid ? null : result.failure;
+  };
+  const movePlatform = (x: number, y: number, objectId = RECEIVING_ID) =>
+    ({
+      type: 'move',
+      objectType: objectId === RECEIVING_ID ? 'receiving' : 'shipping',
+      objectId,
+      x,
+      y,
+    }) as const;
+  const removePlatform = (objectId = RECEIVING_ID) =>
+    ({
+      type: 'delete',
+      objectType: objectId === RECEIVING_ID ? 'receiving' : 'shipping',
+      objectId,
+    }) as const;
+  const moveGroup = (
+    ...moves: Extract<ObjectChange, { type: 'moveGroup' }>['moves']
+  ): ObjectChange => ({ type: 'moveGroup', moves });
+
+  describe('on a reserved cell', () => {
+    const { x, y } = reservedCell;
+    const movable = [
+      ['obstacle', OBSTACLE_ID],
+      ['station', SECOND_STATION_ID],
+      ['robot', ROBOT_ID],
+      ['receiving', RECEIVING_ID],
+      ['shipping', SHIPPING_ID],
+    ] as const;
+
+    it.each([
+      ['obstacle', createObstacle(x, y)],
+      ['station', createStation(x, y)],
+      ['robot', createRobot(x, y)],
+      ['receiving', { ...createObstacle(x, y), objectType: 'receiving' }],
+      ['shipping', { ...createObstacle(x, y), objectType: 'shipping' }],
+    ] as [string, ObjectChange][])('rejects creating a %s', (_type, change) => {
+      expect(apply(makeTaskMap(), change)).toEqual({
+        index: 0,
+        reason: 'CELL_RESERVED_BY_TASK',
+        change,
+      });
+    });
+
+    it.each(movable)('rejects moving a %s', (objectType, objectId) => {
+      expect(
+        apply(makeTaskMap(), { type: 'move', objectType, objectId, x, y }),
+      ).toMatchObject({ reason: 'CELL_RESERVED_BY_TASK' });
+    });
+
+    it.each(movable)('rejects group-moving a %s', (objectType, objectId) => {
+      expect(
+        apply(makeTaskMap(), moveGroup({ objectType, objectId, x, y })),
+      ).toMatchObject({ reason: 'CELL_RESERVED_BY_TASK' });
+    });
+
+    it('reports the occupant first when the cell is also occupied', () => {
+      const map = makeTaskMap({ x, y });
+
+      expect(apply(map, createObstacle(x, y))).toMatchObject({
+        reason: 'CELL_OCCUPIED',
+      });
+      expect(apply(map, move('obstacle', OBSTACLE_ID, x, y))).toMatchObject({
+        reason: 'CELL_OCCUPIED',
+      });
+    });
+
+    it('allows the neighbouring cells', () => {
+      expect(apply(makeTaskMap(), createObstacle(x, y + 1))).toBeNull();
+      expect(apply(makeTaskMap(), createObstacle(x + 1, y + 1))).toBeNull();
+    });
+
+    it.each([
+      ['a move', move('robot', ROBOT_ID, 2, 3)],
+      [
+        'a group move',
+        moveGroup({ objectType: 'robot', objectId: ROBOT_ID, x: 2, y: 3 }),
+      ],
+    ] as [string, ObjectChange][])(
+      'allows %s that keeps a robot where it stands',
+      (_name, change) => {
+        expect(apply(makeTaskMap({}, [{ x: 2, y: 3 }]), change)).toBeNull();
+      },
+    );
+
+    it('allows leaving it', () => {
+      expect(
+        apply(makeTaskMap({}, [{ x: 2, y: 3 }]), move('robot', ROBOT_ID, 3, 2)),
+      ).toBeNull();
+    });
+
+    it('rejects coming back within the same batch', () => {
+      expect(
+        apply(
+          makeTaskMap({}, [{ x: 2, y: 3 }]),
+          move('robot', ROBOT_ID, 3, 2),
+          move('robot', ROBOT_ID, 2, 3),
+        ),
+      ).toMatchObject({ index: 1, reason: 'CELL_RESERVED_BY_TASK' });
+    });
+
+    it('rejects handing it to another member of a group', () => {
+      expect(
+        apply(
+          makeTaskMap({}, [{ x: 1, y: 1 }]),
+          moveGroup(
+            { objectType: 'obstacle', objectId: OBSTACLE_ID, x: 12, y: 12 },
+            { objectType: 'shipping', objectId: SHIPPING_ID, x: 1, y: 1 },
+          ),
+        ),
+      ).toMatchObject({ reason: 'CELL_RESERVED_BY_TASK' });
+    });
+  });
+
+  describe('on a platform with an unfinished task', () => {
+    const busy = { hasUnfinishedTask: true, hasTasks: true };
+
+    it.each([
+      ['moving it', movePlatform(15, 15), 'PLATFORM_HAS_UNFINISHED_TASK'],
+      [
+        'moving it sideways',
+        movePlatform(9, 7),
+        'PLATFORM_HAS_UNFINISHED_TASK',
+      ],
+      ['moving it down', movePlatform(8, 8), 'PLATFORM_HAS_UNFINISHED_TASK'],
+      [
+        'group-moving it',
+        moveGroup({
+          objectType: 'receiving',
+          objectId: RECEIVING_ID,
+          x: 15,
+          y: 15,
+        }),
+        'PLATFORM_HAS_UNFINISHED_TASK',
+      ],
+      ['deleting it', removePlatform(), 'PLATFORM_HAS_TASKS'],
+    ] as [string, ObjectChange, string][])(
+      'rejects %s',
+      (_name, change, reason) => {
+        expect(apply(makeTaskMap(busy), change)).toEqual({
+          index: 0,
+          reason,
+          change,
+        });
+      },
+    );
+
+    it.each([
+      [
+        'rotating it',
+        {
+          type: 'rotate',
+          objectType: 'receiving',
+          objectId: RECEIVING_ID,
+          quarterTurns: 1,
+        },
+      ],
+      ['a move that changes nothing', movePlatform(8, 7)],
+      [
+        'a group move that changes nothing',
+        moveGroup({
+          objectType: 'receiving',
+          objectId: RECEIVING_ID,
+          x: 8,
+          y: 7,
+        }),
+      ],
+      ['moving another platform', movePlatform(15, 15, SHIPPING_ID)],
+      ['deleting another platform', removePlatform(SHIPPING_ID)],
+    ] as [string, ObjectChange][])('allows %s', (_name, change) => {
+      expect(apply(makeTaskMap(busy), change)).toBeNull();
+    });
+  });
+
+  describe('on a platform with only finished tasks', () => {
+    const used = { hasUnfinishedTask: false, hasTasks: true };
+
+    it('allows moving it', () => {
+      expect(apply(makeTaskMap(used), movePlatform(15, 15))).toBeNull();
+    });
+
+    it('rejects deleting it', () => {
+      expect(apply(makeTaskMap(used), removePlatform())).toMatchObject({
+        reason: 'PLATFORM_HAS_TASKS',
+      });
+    });
+  });
+
+  it('still lets a robot with an unfinished task be moved', () => {
+    const map = makeMap(
+      snapshotObjects.map((object) =>
+        object.id === ROBOT_ID
+          ? { ...object, hasUnfinishedTask: true }
+          : object,
+      ),
+    );
+
+    expect(apply(map, move('robot', ROBOT_ID, 10, 10))).toBeNull();
+  });
+});

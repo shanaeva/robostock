@@ -117,12 +117,23 @@ describe('Simulation runner with PostgreSQL', () => {
     const short = await createMapWorld(prisma, ownerId, ['a...A'], { a: 'A' });
     const runId = await start(short.warehouseId);
 
-    await waitForTick(runId, 8);
+    await waitForTick(runId, 12);
 
-    expect(await findPosition(runId, short)).toEqual(short.find('A'));
+    expect(await findPosition(runId, short)).toEqual(short.find('a'));
     expect(
-      await prisma.route.findMany({ where: { simulationRunId: runId } }),
-    ).toMatchObject([{ status: 'COMPLETED', currentStep: 4 }]);
+      await prisma.route.findMany({
+        where: { simulationRunId: runId },
+        orderBy: { createdTick: 'asc' },
+      }),
+    ).toMatchObject([
+      { status: 'COMPLETED', currentStep: 4, createdTick: 1n },
+      { status: 'COMPLETED', currentStep: 4, createdTick: 6n },
+    ]);
+    expect(
+      await prisma.transportTask.findUnique({
+        where: { id: short.taskIds.get('a') ?? '' },
+      }),
+    ).toMatchObject({ status: 'COMPLETED' });
   });
 
   it('stops ticking on pause and continues on resume', async () => {

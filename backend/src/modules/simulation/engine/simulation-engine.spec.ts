@@ -144,7 +144,7 @@ describe('runTick', () => {
   describe('alerts', () => {
     const makeStalled = (
       waitedTicks: number,
-      blocker: 'faulty' | 'idle' | 'opposing',
+      blocker: 'faulty' | 'loading' | 'opposing',
     ) => {
       const tick = 100;
       const condition = waiting(tick - waitedTicks);
@@ -154,7 +154,7 @@ describe('runTick', () => {
       });
       const blockers = {
         faulty: makeRobot('b', at(1, 0), { condition: FAULTY }),
-        idle: makeRobot('b', at(1, 0)),
+        loading: makeRobot('b', at(1, 0), { phase: 'LOADING' }),
         opposing: makeTraveller('b', at(1, 0), at(0, 0), {
           nextStep: at(0, 0),
           condition,
@@ -167,7 +167,7 @@ describe('runTick', () => {
     };
 
     it.each([
-      ['idle', [['a', 'STARVATION']]],
+      ['loading', [['a', 'STARVATION']]],
       ['faulty', [['a', 'BLOCKED_BY_FAULTY_ROBOT']]],
       [
         'opposing',
@@ -183,7 +183,7 @@ describe('runTick', () => {
     it.each([1, STALLED_AFTER_TICKS - 1, STALLED_AFTER_TICKS + 1])(
       'stays silent after %i ticks of waiting',
       (waitedTicks) => {
-        expect(makeStalled(waitedTicks, 'idle')).toEqual([['a', null]]);
+        expect(makeStalled(waitedTicks, 'loading')).toEqual([['a', null]]);
       },
     );
 
@@ -359,7 +359,7 @@ describe('several ticks', () => {
   });
 
   it('reports a dead end that two robots cannot leave exactly once', () => {
-    const simulation = simulateMap(['abCD'], { a: 'C', b: 'a' });
+    const simulation = simulateMap(['ab'], { a: 'b', b: 'a' });
     const alerts: unknown[] = [];
 
     for (let tick = 0; tick < 300; tick += 1) {

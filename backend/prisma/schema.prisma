@@ -241,9 +241,12 @@ model Platform {
   quarterTurns Int          @default(0)
   createdAt    DateTime     @default(now()) @db.Timestamptz(3)
 
-  warehouse Warehouse @relation(fields: [warehouseId], references: [id], onDelete: Cascade)
+  warehouse    Warehouse       @relation(fields: [warehouseId], references: [id], onDelete: Cascade)
+  pickupTasks  TransportTask[] @relation("PickupPlatform")
+  dropoffTasks TransportTask[] @relation("DropoffPlatform")
 
   @@unique([warehouseId, x, y])
+  @@unique([id, warehouseId])
   @@map("platforms")
 }
 
@@ -332,23 +335,27 @@ model RobotRuntimeState {
 }
 
 model TransportTask {
-  id              String              @id @default(uuid()) @db.Uuid
-  warehouseId     String              @db.Uuid
-  assignedRobotId String?             @db.Uuid
-  createdByUserId String?             @db.Uuid
-  pickupX         Int
-  pickupY         Int
-  dropoffX        Int
-  dropoffY        Int
-  status          TransportTaskStatus @default(QUEUED)
-  errorReason     String?             @db.VarChar(100)
-  createdAt       DateTime            @default(now()) @db.Timestamptz(3)
-  completedAt     DateTime?           @db.Timestamptz(3)
+  id                String              @id @default(uuid()) @db.Uuid
+  warehouseId       String              @db.Uuid
+  pickupPlatformId  String?             @db.Uuid
+  dropoffPlatformId String?             @db.Uuid
+  assignedRobotId   String?             @db.Uuid
+  createdByUserId   String?             @db.Uuid
+  pickupX           Int
+  pickupY           Int
+  dropoffX          Int
+  dropoffY          Int
+  status            TransportTaskStatus @default(QUEUED)
+  errorReason       String?             @db.VarChar(100)
+  createdAt         DateTime            @default(now()) @db.Timestamptz(3)
+  completedAt       DateTime?           @db.Timestamptz(3)
 
-  warehouse      Warehouse @relation(fields: [warehouseId], references: [id], onDelete: Cascade)
-  assignedRobot  Robot?    @relation("AssignedRobot", fields: [assignedRobotId, warehouseId], references: [id, warehouseId], onDelete: NoAction, onUpdate: NoAction)
-  carriedByRobot Robot?    @relation("CarriedTask")
-  createdByUser  User?     @relation(fields: [createdByUserId], references: [id], onDelete: SetNull)
+  warehouse       Warehouse @relation(fields: [warehouseId], references: [id], onDelete: Cascade)
+  assignedRobot   Robot?    @relation("AssignedRobot", fields: [assignedRobotId, warehouseId], references: [id, warehouseId], onDelete: NoAction, onUpdate: NoAction)
+  carriedByRobot  Robot?    @relation("CarriedTask")
+  pickupPlatform  Platform? @relation("PickupPlatform", fields: [pickupPlatformId, warehouseId], references: [id, warehouseId], onDelete: NoAction, onUpdate: NoAction)
+  dropoffPlatform Platform? @relation("DropoffPlatform", fields: [dropoffPlatformId, warehouseId], references: [id, warehouseId], onDelete: NoAction, onUpdate: NoAction)
+  createdByUser   User?     @relation(fields: [createdByUserId], references: [id], onDelete: SetNull)
 
   assignments      TaskAssignment[]
   simulationEvents SimulationEvent[]
@@ -359,6 +366,8 @@ model TransportTask {
   @@index([warehouseId, createdAt, id])
   @@index([warehouseId, status, createdAt, id])
   @@index([createdByUserId])
+  @@index([pickupPlatformId])
+  @@index([dropoffPlatformId])
   @@map("transport_tasks")
 }
 

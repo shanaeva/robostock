@@ -42,8 +42,13 @@ const operationFailureMessages: Record<OperationFailureReason, string> = {
   CELL_OCCUPIED: 'Cell is already occupied',
   STATION_HAS_ADJACENT_ROBOT:
     'Station cannot be deleted while a robot is adjacent to it',
+  CELL_RESERVED_BY_TASK: 'Cell is reserved by an unfinished task',
   ROBOT_HAS_UNFINISHED_TASK:
     'Robot cannot be deleted while it has an unfinished task',
+  PLATFORM_HAS_UNFINISHED_TASK:
+    'Platform cannot be moved while it has an unfinished task',
+  PLATFORM_HAS_TASKS:
+    'Platform cannot be deleted while transport tasks refer to it',
 };
 
 function toHttpException(failure: ValidationFailure): Error {

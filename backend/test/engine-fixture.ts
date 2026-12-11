@@ -4,21 +4,28 @@ import {
   isSameCell,
   type Cell,
 } from '../src/modules/simulation/engine/grid.js';
+import {
+  hasReachedRefuge,
+  runDeliveryTick,
+  type PhaseChange,
+  type TickResult,
+} from '../src/modules/simulation/engine/deliveries.js';
 import type {
+  DeliveryTask,
   EngineRobot,
   RobotCondition,
   Traveller,
 } from '../src/modules/simulation/engine/robot-state.js';
-import {
-  runTick,
-  type RobotOutcome,
-} from '../src/modules/simulation/engine/simulation-engine.js';
+import type { RobotOutcome } from '../src/modules/simulation/engine/simulation-engine.js';
 
 export interface RobotOptions {
   condition?: RobotCondition;
   phase?: EngineRobot['phase'];
   target?: Cell | null;
   nextStep?: Cell | null;
+  refuge?: Cell | null;
+  task?: DeliveryTask | null;
+  assignedTick?: number | null;
 }
 
 export const ACTIVE: RobotCondition = {
@@ -51,7 +58,10 @@ export const makeRobot = (
   position,
   target: null,
   nextStep: null,
+  refuge: null,
   phase: 'IDLE',
+  task: null,
+  assignedTick: null,
   ...details,
 });
 
@@ -114,6 +124,7 @@ export class EngineSimulation {
   tick = 0;
   private readonly robots = new Map<string, EngineRobot>();
   private readonly paths = new Map<string, readonly Cell[]>();
+  private readonly queue: DeliveryTask[] = [];
 
   constructor(
     private readonly grid: Grid,
@@ -141,7 +152,13 @@ export class EngineSimulation {
   sendTo(id: string, target: Cell): void {
     const robot = this.get(id);
     this.paths.delete(id);
-    this.robots.set(id, { ...robot, target, nextStep: null });
+    this.robots.set(id, {
+      ...robot,
+      target,
+      nextStep: null,
+      refuge: null,
+      assignedTick: this.tick,
+    });
   }
 
   setCondition(id: string, condition: RobotCondition): void {
@@ -149,19 +166,63 @@ export class EngineSimulation {
     this.robots.set(id, { ...robot, ...condition });
   }
 
+  get reservedCells(): readonly Cell[] {
+    const carried = new Set(['TO_DROPOFF', 'UNLOADING']);
+
+    return [
+      ...this.queue.flatMap(({ pickup, dropoff }) => [pickup, dropoff]),
+      ...this.state.flatMap(({ task, phase }) =>
+        !task
+          ? []
+          : carried.has(phase)
+            ? [task.dropoff]
+            : [task.pickup, task.dropoff],
+      ),
+    ];
+  }
+
+  addTask(task: DeliveryTask): void {
+    this.queue.push(task);
+  }
+
   advance(): RobotOutcome[] {
+    return this.advanceDeliveries().outcomes;
+  }
+
+  advanceDeliveries(): TickResult {
     this.tick += 1;
-    const outcomes = runTick({
+    const result = runDeliveryTick({
       tick: this.tick,
       grid: this.grid,
       robots: this.state,
+      queuedTasks: this.queue,
+      reservedCells: this.reservedCells,
     });
 
-    for (const outcome of outcomes) {
+    for (const { robot, task } of result.assignments) {
+      this.queue.splice(this.queue.indexOf(task), 1);
+      this.paths.delete(robot.id);
+      this.robots.set(robot.id, {
+        ...robot,
+        ...ACTIVE,
+        phase: 'TO_PICKUP',
+        target: task.pickup,
+        nextStep: null,
+        refuge: null,
+        task,
+        assignedTick: this.tick,
+      });
+    }
+
+    for (const outcome of result.outcomes) {
       this.apply(outcome);
     }
 
-    return outcomes;
+    for (const change of result.phaseChanges) {
+      this.applyPhase(change);
+    }
+
+    return result;
   }
 
   advanceUntilArrival(limit: number): void {
@@ -181,12 +242,31 @@ export class EngineSimulation {
     const remaining = isSameCell(robot.position, position)
       ? path
       : path.slice(1);
+    const isRefugeLeft =
+      (robot.phase === 'IDLE' && hasReachedRefuge(outcome)) ||
+      (robot.target !== null && isSameCell(position, robot.target));
     this.paths.set(robot.id, remaining);
     this.robots.set(robot.id, {
       ...robot,
       ...getCondition(outcome),
       position,
       nextStep: remaining[0] ?? null,
+      refuge: isRefugeLeft ? null : robot.refuge,
+    });
+  }
+
+  private applyPhase({ robot: { id }, phase, target }: PhaseChange): void {
+    const robot = this.get(id);
+    const isDone = phase === 'IDLE';
+    this.paths.delete(id);
+    this.robots.set(id, {
+      ...robot,
+      phase,
+      target,
+      nextStep: null,
+      refuge: null,
+      task: isDone ? null : robot.task,
+      assignedTick: isDone ? null : robot.assignedTick,
     });
   }
 }

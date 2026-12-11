@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { at, createRandom, parseMap } from '../../../../test/engine-fixture.js';
-import { findPath } from './find-path.js';
+import { findNearest, findPath, measureDistances } from './find-path.js';
 import { Grid, isAdjacentCell, type Cell } from './grid.js';
 
 const findPathOn = (...rows: string[]) => {
@@ -230,5 +230,55 @@ describe('findPath', () => {
         ).toBe(true);
       }
     }
+  });
+});
+
+describe('findNearest', () => {
+  const grid = new Grid(5, 1);
+
+  it('finds the closest suitable cell', () => {
+    expect(findNearest(grid, at(1, 0), ({ x }) => x === 0 || x === 4)).toEqual([
+      at(0, 0),
+    ]);
+  });
+
+  it('is empty when the start is suitable', () => {
+    expect(findNearest(grid, at(1, 0), () => true)).toEqual([]);
+  });
+
+  it('does not pass through avoided cells', () => {
+    expect(
+      findNearest(grid, at(1, 0), ({ x }) => x > 2, [at(2, 0)]),
+    ).toBeNull();
+  });
+
+  it('finds nothing without a suitable cell', () => {
+    expect(findNearest(grid, at(1, 0), () => false)).toBeNull();
+  });
+});
+
+describe('measureDistances', () => {
+  it('counts the steps to every reachable cell', () => {
+    const { grid } = parseMap('..#.', '.#..', '....');
+    const distances = measureDistances(grid, at(0, 0));
+    const cells = [at(0, 0), at(1, 0), at(0, 2), at(3, 0), at(3, 2)];
+
+    expect(cells.map((cell) => distances.get(grid.indexOf(cell)))).toEqual([
+      0, 1, 2, 7, 5,
+    ]);
+    expect(distances.size).toBe(10);
+  });
+
+  it('leaves out cells behind avoided ones', () => {
+    const distances = measureDistances(new Grid(4, 1), at(0, 0), [at(2, 0)]);
+
+    expect([...distances]).toEqual([
+      [0, 0],
+      [1, 1],
+    ]);
+  });
+
+  it('is empty from a blocked cell', () => {
+    expect(measureDistances(new Grid(2, 1, [at(0, 0)]), at(0, 0)).size).toBe(0);
   });
 });

@@ -208,19 +208,19 @@ describe('Simulation ticks with PostgreSQL', () => {
       await startMap(['a..A'], { a: 'A' });
       const { tasks } = await snapshot();
 
-      await tickTimes(10);
+      await tickTimes(3);
 
       expect(await findRuntime('a')).toMatchObject({
         x: 3,
         y: 0,
-        phase: 'TO_PICKUP',
+        phase: 'LOADING',
         mode: 'ACTIVE',
         updatedTick: 3n,
       });
       expect(await findRoutes('a')).toMatchObject([
         { status: 'COMPLETED', currentStep: 3 },
       ]);
-      expect(await findRun()).toMatchObject({ currentTick: 10n });
+      expect(await findRun()).toMatchObject({ currentTick: 3n });
       expect((await snapshot()).tasks).toEqual(tasks);
     });
 
@@ -274,11 +274,16 @@ describe('Simulation ticks with PostgreSQL', () => {
       });
       await start();
 
-      await tickTimes(3);
+      await tick();
+      expect(await findRuntime('a')).toMatchObject({
+        x: 1,
+        phase: 'TO_DROPOFF',
+      });
+      await tick();
 
       expect(await findRuntime('a')).toMatchObject({
         x: 0,
-        phase: 'TO_DROPOFF',
+        phase: 'UNLOADING',
       });
       expect(await findRobot(prisma, world.robotId('a'))).toMatchObject({
         carriedTaskId: taskId,
@@ -386,7 +391,9 @@ describe('Simulation ticks with PostgreSQL', () => {
         ['ROBOT_WAITING', 1, { reason: 'LOWER_PRIORITY' }],
         ['ROBOT_RESUMED', 2, null],
       ]);
-      expect(await findRobotEvents('a')).toEqual([]);
+      expect(await findRobotEvents('a')).toEqual([
+        ['ROBOT_PHASE_CHANGED', 2, { from: 'TO_PICKUP', to: 'LOADING' }],
+      ]);
     });
 
     it('replaces the route of a robot that gives way', async () => {
@@ -414,9 +421,9 @@ describe('Simulation ticks with PostgreSQL', () => {
         ['ROBOT_RESUMED', 4, null],
       ]);
 
-      await tickTimes(10);
-
+      await tickTimes(2);
       expect(await findPosition('a')).toEqual(world.find('A'));
+      await tickTimes(2);
       expect(await findPosition('b')).toEqual(world.find('B'));
       expect((await findRoutes('b')).map(({ status }) => status)).toEqual([
         'REPLACED',
@@ -475,8 +482,17 @@ describe('Simulation ticks with PostgreSQL', () => {
     });
 
     it('reports a deadlock once and closes the alert when it ends', async () => {
-      await startMap(['a.AB.b'], { a: 'B', b: 'A' });
-      await tickTimes(STALLED_AFTER_TICKS + 1);
+      await startMap(['ab.'], { a: 'b', b: 'a' });
+      await prisma.transportTask.create({
+        data: {
+          warehouseId: world.warehouseId,
+          pickupX: 2,
+          pickupY: 0,
+          dropoffX: 0,
+          dropoffY: 0,
+        },
+      });
+      await tickTimes(STALLED_AFTER_TICKS);
       expect(await findAlerts()).toEqual([]);
 
       await tickTimes(STALLED_AFTER_TICKS);
@@ -509,7 +525,7 @@ describe('Simulation ticks with PostgreSQL', () => {
       });
       await prisma.robotRuntimeState.update({
         where: stateOf('b'),
-        data: { targetX: 5, targetY: 0 },
+        data: { targetX: 2, targetY: 0 },
       });
       await tickTimes(3);
 
@@ -575,7 +591,7 @@ describe('Simulation ticks with PostgreSQL', () => {
       });
       const before = await findRuntime('b');
 
-      await tickTimes(8);
+      await tickTimes(5);
 
       expect(await findRuntime('b')).toEqual(before);
       expect(await findPosition('a')).toEqual(world.find('A'));
@@ -907,6 +923,14 @@ describe('Simulation ticks with PostgreSQL', () => {
             world.robotId(letter),
             world.find(letter),
             world.find(letter.toUpperCase()),
+            {
+              assignedTick: 0,
+              task: {
+                id: world.taskIds.get(letter) ?? '',
+                pickup: world.find(letter.toUpperCase()),
+                dropoff: world.find(letter),
+              },
+            },
           ),
         ),
       );
@@ -917,11 +941,13 @@ describe('Simulation ticks with PostgreSQL', () => {
 
         for (const letter of letters) {
           const state = await findRuntime(letter);
-          const { position, mode, waitReason, waitingSinceTick } = engine.get(
-            world.robotId(letter),
-          );
+          const robot = engine.get(world.robotId(letter));
+          const { position, mode, waitReason, waitingSinceTick } = robot;
           expect(state).toMatchObject({
             ...position,
+            phase: robot.phase,
+            targetX: robot.target?.x ?? null,
+            targetY: robot.target?.y ?? null,
             mode,
             waitReason,
             waitingSinceTick:

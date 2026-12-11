@@ -7,9 +7,9 @@ import type { Cell } from './grid.js';
 import {
   compareIds,
   transition,
+  type EngineRobot,
   type RobotCondition,
   type RobotEvent,
-  type Traveller,
 } from './robot-state.js';
 import { planTraffic, type World } from './traffic-manager.js';
 
@@ -21,7 +21,7 @@ export type TrafficAlert = Extract<
 >;
 
 export type RobotOutcome = RobotCondition & {
-  robot: Traveller;
+  robot: EngineRobot;
   position: Cell;
   newPath: readonly Cell[] | null;
   alert: TrafficAlert | null;
@@ -57,7 +57,7 @@ export function runTick(world: World): RobotOutcome[] {
   const { granted, refused } = resolveCollisions(grid, robots, plan.steps);
 
   const settle = (
-    robot: Traveller,
+    robot: EngineRobot,
     position: Cell,
     event: RobotEvent,
   ): RobotOutcome => {

@@ -3,9 +3,10 @@ import { isSameCell, type Cell, type Grid } from './grid.js';
 interface Visit {
   cell: Cell;
   cameFrom: Visit | null;
+  distance: number;
 }
 
-const DIRECTIONS: readonly Cell[] = [
+export const DIRECTIONS: readonly Cell[] = [
   { x: 0, y: -1 },
   { x: 1, y: 0 },
   { x: 0, y: 1 },
@@ -22,36 +23,70 @@ function toPath(lastVisit: Visit): Cell[] {
   return path.reverse();
 }
 
+function* explore(
+  grid: Grid,
+  from: Cell,
+  avoided: readonly Cell[],
+): Generator<Visit> {
+  if (!grid.isFree(from)) {
+    return;
+  }
+  const closed = grid.createMask(avoided);
+  const queue: Visit[] = [{ cell: from, cameFrom: null, distance: 0 }];
+  closed[grid.indexOf(from)] = 1;
+
+  for (const visit of queue) {
+    yield visit;
+
+    for (const { x, y } of DIRECTIONS) {
+      const cell = { x: visit.cell.x + x, y: visit.cell.y + y };
+
+      if (grid.isFree(cell) && closed[grid.indexOf(cell)] === 0) {
+        closed[grid.indexOf(cell)] = 1;
+        queue.push({ cell, cameFrom: visit, distance: visit.distance + 1 });
+      }
+    }
+  }
+}
+
+export function findNearest(
+  grid: Grid,
+  from: Cell,
+  isGoal: (cell: Cell) => boolean,
+  avoided: readonly Cell[] = [],
+): Cell[] | null {
+  for (const visit of explore(grid, from, avoided)) {
+    if (isGoal(visit.cell)) {
+      return toPath(visit);
+    }
+  }
+
+  return null;
+}
+
 export function findPath(
   grid: Grid,
   from: Cell,
   to: Cell,
   avoided: readonly Cell[] = [],
 ): Cell[] | null {
-  const closed = grid.createMask(avoided);
-  const isOpen = (cell: Cell): boolean =>
-    grid.isFree(cell) && closed[grid.indexOf(cell)] === 0;
-
-  if (!grid.isFree(from) || !isOpen(to)) {
+  if (!grid.isFree(to) || avoided.some((cell) => isSameCell(cell, to))) {
     return null;
   }
-  const queue: Visit[] = [{ cell: from, cameFrom: null }];
-  closed[grid.indexOf(from)] = 1;
 
-  for (const visit of queue) {
-    if (isSameCell(visit.cell, to)) {
-      return toPath(visit);
-    }
+  return findNearest(grid, from, (cell) => isSameCell(cell, to), avoided);
+}
 
-    for (const { x, y } of DIRECTIONS) {
-      const cell = { x: visit.cell.x + x, y: visit.cell.y + y };
+export function measureDistances(
+  grid: Grid,
+  from: Cell,
+  avoided: readonly Cell[] = [],
+): ReadonlyMap<number, number> {
+  const distances = new Map<number, number>();
 
-      if (isOpen(cell)) {
-        closed[grid.indexOf(cell)] = 1;
-        queue.push({ cell, cameFrom: visit });
-      }
-    }
+  for (const { cell, distance } of explore(grid, from, avoided)) {
+    distances.set(grid.indexOf(cell), distance);
   }
 
-  return null;
+  return distances;
 }

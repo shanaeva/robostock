@@ -17,13 +17,22 @@ export type RobotCondition =
       waitingSinceTick: number;
     };
 
+export interface DeliveryTask {
+  id: string;
+  pickup: Cell;
+  dropoff: Cell;
+}
+
 export type EngineRobot = RobotCondition & {
   id: string;
   name: string;
   position: Cell;
   target: Cell | null;
   nextStep: Cell | null;
+  refuge: Cell | null;
   phase: RobotPhase;
+  task: DeliveryTask | null;
+  assignedTick: number | null;
 };
 
 export type Traveller = EngineRobot & { target: Cell };
@@ -36,8 +45,15 @@ const MOVING_PHASES: ReadonlySet<RobotPhase> = new Set([
   'TO_DROPOFF',
 ]);
 
-export const canMove = ({ mode, phase }: EngineRobot): boolean =>
-  mode !== 'FAULTY' && MOVING_PHASES.has(phase);
+export const canMove = ({ mode, phase, refuge }: EngineRobot): boolean =>
+  mode !== 'FAULTY' &&
+  (MOVING_PHASES.has(phase) || (phase === 'IDLE' && refuge !== null));
+
+export const isHolding = ({ position, refuge }: EngineRobot): boolean =>
+  refuge !== null && isSameCell(position, refuge);
+
+export const isSteppingAside = (robot: EngineRobot): boolean =>
+  canMove(robot) && robot.refuge !== null && !isHolding(robot);
 
 export const isTravelling = (robot: EngineRobot): robot is Traveller =>
   canMove(robot) &&
@@ -67,4 +83,27 @@ export function transition(
     waitReason: event.reason,
     waitingSinceTick: waitingSinceTick ?? tick,
   };
+}
+
+export function getNextPhase(
+  { mode, phase, target }: EngineRobot,
+  position: Cell,
+): RobotPhase {
+  const hasArrived = target !== null && isSameCell(position, target);
+
+  if (mode === 'FAULTY') {
+    return phase;
+  }
+
+  switch (phase) {
+    case 'TO_PICKUP':
+      return hasArrived ? 'LOADING' : phase;
+    case 'LOADING':
+      return 'TO_DROPOFF';
+    case 'TO_DROPOFF':
+      return hasArrived ? 'UNLOADING' : phase;
+    case 'UNLOADING':
+    case 'IDLE':
+      return 'IDLE';
+  }
 }

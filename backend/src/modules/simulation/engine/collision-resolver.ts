@@ -1,14 +1,14 @@
 import type { RobotWaitReason } from '../../../generated/prisma/enums.js';
 import { isAdjacentCell, type Cell, type Grid } from './grid.js';
-import { canMove, type EngineRobot, type Traveller } from './robot-state.js';
+import { canMove, type EngineRobot } from './robot-state.js';
 
 export interface Step {
-  robot: Traveller;
+  robot: EngineRobot;
   to: Cell;
 }
 
 export interface Refusal {
-  robot: Traveller;
+  robot: EngineRobot;
   reason: RobotWaitReason;
 }
 

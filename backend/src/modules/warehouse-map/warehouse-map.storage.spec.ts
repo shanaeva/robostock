@@ -29,6 +29,7 @@ describe('PrismaWarehouseMapStorage', () => {
     station: delegate(),
     robot: delegate(),
     platform: delegate(),
+    transportTask: delegate(),
   };
   const $transaction = vi.fn();
   let storage: PrismaWarehouseMapStorage;
@@ -43,7 +44,13 @@ describe('PrismaWarehouseMapStorage', () => {
     tx.$queryRaw.mockResolvedValue([{ width: 20, height: 20 }]);
     tx.warehouse.update.mockReset();
     tx.simulationRun.findFirst.mockReset();
-    for (const model of [tx.obstacle, tx.station, tx.robot, tx.platform]) {
+    for (const model of [
+      tx.obstacle,
+      tx.station,
+      tx.robot,
+      tx.platform,
+      tx.transportTask,
+    ]) {
       model.findMany.mockReset().mockResolvedValue([]);
       model.create.mockReset().mockResolvedValue({});
       model.updateMany.mockReset().mockResolvedValue({ count: 1 });
@@ -106,6 +113,13 @@ describe('PrismaWarehouseMapStorage', () => {
 
       return Promise.resolve([{ width: 20, height: 10 }]);
     });
+    tx.$queryRaw
+      .mockImplementationOnce(() => {
+        calls.push('lock');
+
+        return Promise.resolve([{ width: 20, height: 10 }]);
+      })
+      .mockResolvedValueOnce([{ x: 9, y: 8 }]);
     for (const model of [tx.obstacle, tx.station, tx.robot, tx.platform]) {
       model.findMany.mockImplementation(() => {
         calls.push('load');
@@ -123,6 +137,28 @@ describe('PrismaWarehouseMapStorage', () => {
       { id: 'r', x: 3, y: 5, assignedTask: null },
       { id: 'b', x: 3, y: 3, assignedTask: { id: 't' } },
     ]);
+    const noTasks = { pickupTasks: 0, dropoffTasks: 0 };
+    tx.platform.findMany.mockResolvedValueOnce([
+      {
+        id: 'busy',
+        x: 1,
+        y: 5,
+        kind: 'receiving',
+        _count: { ...noTasks, pickupTasks: 2 },
+      },
+      {
+        id: 'used',
+        x: 2,
+        y: 5,
+        kind: 'shipping',
+        _count: { ...noTasks, dropoffTasks: 1 },
+      },
+      { id: 'new', x: 4, y: 5, kind: 'shipping', _count: noTasks },
+    ]);
+    tx.transportTask.findMany.mockResolvedValueOnce([
+      { pickupPlatformId: 'busy', dropoffPlatformId: 'elsewhere' },
+      { pickupPlatformId: null, dropoffPlatformId: null },
+    ]);
 
     const map = await run((t) => t.loadWarehouseMap(WAREHOUSE_ID, OWNER_ID));
 
@@ -130,6 +166,7 @@ describe('PrismaWarehouseMapStorage', () => {
     expect(map).toEqual({
       width: 20,
       height: 10,
+      reservedCells: [{ x: 9, y: 8 }],
       objects: [
         { id: 'o', x: 1, y: 2, objectType: 'obstacle' },
         { id: 's', x: 3, y: 4, objectType: 'station' },
@@ -147,7 +184,38 @@ describe('PrismaWarehouseMapStorage', () => {
           objectType: 'robot',
           hasUnfinishedTask: true,
         },
+        {
+          id: 'busy',
+          x: 1,
+          y: 5,
+          objectType: 'receiving',
+          hasUnfinishedTask: true,
+          hasTasks: true,
+        },
+        {
+          id: 'used',
+          x: 2,
+          y: 5,
+          objectType: 'shipping',
+          hasUnfinishedTask: false,
+          hasTasks: true,
+        },
+        {
+          id: 'new',
+          x: 4,
+          y: 5,
+          objectType: 'shipping',
+          hasUnfinishedTask: false,
+          hasTasks: false,
+        },
       ],
+    });
+    expect(tx.transportTask.findMany).toHaveBeenCalledWith({
+      where: {
+        warehouseId: WAREHOUSE_ID,
+        status: { in: ['QUEUED', 'IN_PROGRESS'] },
+      },
+      select: { pickupPlatformId: true, dropoffPlatformId: true },
     });
     expect(tx.station.findMany).toHaveBeenCalledWith({
       where: { warehouseId: WAREHOUSE_ID },

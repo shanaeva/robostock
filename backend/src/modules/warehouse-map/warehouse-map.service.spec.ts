@@ -21,6 +21,7 @@ const OTHER_USER_ID = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 const OBSTACLE_ID = '11111111-1111-4111-8111-111111111111';
 const STATION_ID = '22222222-2222-4222-8222-222222222222';
 const ROBOT_ID = '33333333-3333-4333-8333-333333333333';
+const PLATFORM_ID = '77777777-7777-4777-8777-777777777777';
 const SECOND_STATION_ID = '44444444-4444-4444-8444-444444444444';
 const MISSING_ID = '99999999-9999-4999-8999-999999999999';
 
@@ -377,6 +378,52 @@ describe('WarehouseMapService', () => {
         status: 422,
         message:
           'Change 0: Robot cannot be deleted while it has an unfinished task',
+      });
+      expectNoWrites();
+    });
+
+    it.each<[string, ObjectChange, string]>([
+      [
+        'places an object on a reserved cell',
+        move('obstacle', OBSTACLE_ID, 7, 7),
+        'Cell is reserved by an unfinished task',
+      ],
+      [
+        'moves a busy platform',
+        {
+          type: 'move',
+          objectType: 'receiving',
+          objectId: PLATFORM_ID,
+          x: 10,
+          y: 10,
+        },
+        'Platform cannot be moved while it has an unfinished task',
+      ],
+      [
+        'deletes a platform with tasks',
+        { type: 'delete', objectType: 'receiving', objectId: PLATFORM_ID },
+        'Platform cannot be deleted while transport tasks refer to it',
+      ],
+    ])('names the batch change that %s', async (_name, change, message) => {
+      mock.transaction.loadWarehouseMap.mockResolvedValue({
+        ...warehouse,
+        reservedCells: [{ x: 7, y: 7 }],
+        objects: [
+          ...warehouse.objects,
+          {
+            id: PLATFORM_ID,
+            objectType: 'receiving',
+            x: 9,
+            y: 9,
+            hasUnfinishedTask: true,
+            hasTasks: true,
+          },
+        ],
+      });
+
+      await expect(apply([change])).rejects.toMatchObject({
+        status: 422,
+        message: `Change 0: ${message}`,
       });
       expectNoWrites();
     });

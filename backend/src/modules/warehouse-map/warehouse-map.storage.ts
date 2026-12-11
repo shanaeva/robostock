@@ -2,6 +2,7 @@ import { ConflictException, Inject, Injectable } from '@nestjs/common';
 import { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { hasActiveRun } from '../simulation/active-run.js';
+import { loadReservedCells } from '../transport-tasks/reserved-cells.js';
 import {
   lockOwnedWarehouse,
   runWarehouseTransaction,
@@ -36,12 +37,31 @@ class PrismaWarehouseMapTransaction implements WarehouseMapTransaction {
         where,
         select: { ...select, assignedTask: { select: { id: true } } },
       }),
-      this.tx.platform.findMany({ where, select: { ...select, kind: true } }),
+      this.tx.platform.findMany({
+        where,
+        select: {
+          ...select,
+          kind: true,
+          _count: { select: { pickupTasks: true, dropoffTasks: true } },
+        },
+      }),
     ]);
+    const reservedCells = await loadReservedCells(this.tx, warehouseId);
+    const unfinishedTasks = await this.tx.transportTask.findMany({
+      where: { warehouseId, status: { in: ['QUEUED', 'IN_PROGRESS'] } },
+      select: { pickupPlatformId: true, dropoffPlatformId: true },
+    });
+    const busyPlatforms = new Set(
+      unfinishedTasks.flatMap(({ pickupPlatformId, dropoffPlatformId }) => [
+        pickupPlatformId,
+        dropoffPlatformId,
+      ]),
+    );
 
     return {
       width: warehouse.width,
       height: warehouse.height,
+      reservedCells,
       objects: [
         ...obstacles.map((o) => ({ ...o, objectType: 'obstacle' as const })),
         ...stations.map((o) => ({ ...o, objectType: 'station' as const })),
@@ -50,7 +70,12 @@ class PrismaWarehouseMapTransaction implements WarehouseMapTransaction {
           objectType: 'robot' as const,
           hasUnfinishedTask: assignedTask !== null,
         })),
-        ...platforms.map(({ kind, ...o }) => ({ ...o, objectType: kind })),
+        ...platforms.map(({ kind, _count, ...o }) => ({
+          ...o,
+          objectType: kind,
+          hasUnfinishedTask: busyPlatforms.has(o.id),
+          hasTasks: _count.pickupTasks + _count.dropoffTasks > 0,
+        })),
       ],
     };
   }

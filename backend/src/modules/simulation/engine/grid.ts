@@ -20,6 +20,10 @@ export class Grid {
     this.blocked = this.createMask(blockedCells);
   }
 
+  get span(): number {
+    return this.width + this.height;
+  }
+
   indexOf({ x, y }: Cell): number {
     return y * this.width + x;
   }

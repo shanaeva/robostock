@@ -65,7 +65,9 @@ function buildWorld(
   };
   const fleet: EngineRobot[] = [
     ...Array.from({ length: robots }, (_, index) =>
-      makeTraveller(`robot-${String(index)}`, takeSpot(), pick(area)),
+      makeTraveller(`robot-${String(index)}`, takeSpot(), pick(area), {
+        assignedTick: 0,
+      }),
     ),
     ...Array.from({ length: parked }, (_, index) =>
       makeRobot(`parked-${String(index)}`, takeSpot()),
@@ -80,6 +82,7 @@ function findViolation(
   blockedKeys: ReadonlySet<string>,
   before: readonly EngineRobot[],
   after: readonly EngineRobot[],
+  givingWay: ReadonlySet<string> = new Set(),
 ): string | null {
   const previous = new Map(before.map((robot) => [robot.id, robot]));
   const occupied = new Map(before.map((robot) => [key(robot.position), robot]));
@@ -111,7 +114,10 @@ function findViolation(
       return `${id} jumped`;
     }
 
-    if (distance === 1 && (old.mode === 'FAULTY' || old.phase === 'IDLE')) {
+    const mayMove =
+      old.mode !== 'FAULTY' && (old.phase !== 'IDLE' || givingWay.has(id));
+
+    if (distance === 1 && !mayMove) {
       return `${id} moved although it must not`;
     }
 
@@ -163,14 +169,27 @@ function simulate(scenario: Scenario, seed: number, isShuffled = false) {
   for (let tick = 1; tick <= scenario.ticks; tick += 1) {
     const before = simulation.state;
 
-    for (const { robot, alert } of simulation.advance()) {
-      if (alert) {
-        alerts += 1;
-        lastAlert.set(robot.id, tick);
-      }
+    const { outcomes, slowRobots } = simulation.advanceDeliveries();
+    const alerted = [
+      ...outcomes.filter(({ alert }) => alert).map(({ robot }) => robot),
+      ...slowRobots,
+    ];
+
+    for (const { id } of alerted) {
+      alerts += 1;
+      lastAlert.set(id, tick);
     }
+    const givingWay = new Set(
+      outcomes.filter(({ robot }) => robot.refuge).map(({ robot }) => robot.id),
+    );
     const after = simulation.state;
-    const violation = findViolation(scenario, blockedKeys, before, after);
+    const violation = findViolation(
+      scenario,
+      blockedKeys,
+      before,
+      after,
+      givingWay,
+    );
 
     if (violation) {
       throw new Error(
@@ -290,8 +309,14 @@ describe('seeded simulations', () => {
     expect(alerts).toBe(0);
   });
 
-  it('reports robots that jam in narrow passages', () => {
-    const scenario = { ...MVP, blockedPercent: 35, ticks: 2000 };
+  it('reports robots that jam on an overcrowded floor', () => {
+    const scenario = {
+      width: 6,
+      height: 6,
+      robots: 34,
+      blockedPercent: 0,
+      ticks: 1000,
+    };
 
     expect(simulate(scenario, 1).alerts).toBeGreaterThan(0);
   });
