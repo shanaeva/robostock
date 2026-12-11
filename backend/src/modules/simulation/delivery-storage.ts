@@ -7,10 +7,13 @@ type EventInput = Omit<
   'simulationRunId' | 'tick'
 >;
 
-const isLoaded = ({ robot }: PhaseChange): boolean => robot.phase === 'LOADING';
+type DeliveryChange = PhaseChange & { task: DeliveryTask };
 
-const isDelivered = ({ robot }: PhaseChange): boolean =>
-  robot.phase === 'UNLOADING';
+const isLoaded = (change: PhaseChange): change is DeliveryChange =>
+  change.task !== null && change.robot.phase === 'LOADING';
+
+const isDelivered = (change: PhaseChange): change is DeliveryChange =>
+  change.task !== null && change.robot.phase === 'UNLOADING';
 
 export function loadQueuedTasks(
   tx: Prisma.TransactionClient,
@@ -85,7 +88,7 @@ export async function saveAssignments(
 
 async function saveCompletedTasks(
   tx: Prisma.TransactionClient,
-  delivered: readonly PhaseChange[],
+  delivered: readonly DeliveryChange[],
 ): Promise<void> {
   const finishedAt = new Date();
   const taskIds = delivered.map(({ task }) => task.id);
@@ -135,6 +138,17 @@ export async function savePhaseChanges(
       phase = change.phase,
       "targetX" = change."targetX",
       "targetY" = change."targetY",
+      mode = CASE
+        WHEN change.phase IN ('IDLE', 'PARKED') THEN 'ACTIVE'
+        ELSE state.mode
+      END,
+      "waitReason" = CASE
+        WHEN change.phase NOT IN ('IDLE', 'PARKED') THEN state."waitReason"
+      END,
+      "waitingSinceTick" = CASE
+        WHEN change.phase NOT IN ('IDLE', 'PARKED')
+        THEN state."waitingSinceTick"
+      END,
       "updatedTick" = ${tick}
     FROM jsonb_to_recordset(${changes}::jsonb) AS change(
       "robotId" uuid,
@@ -174,15 +188,17 @@ export function toAssignmentEvents({ robot, task }: Assignment): EventInput[] {
 
 export function toPhaseEvents(change: PhaseChange): EventInput[] {
   const { robot, task, phase, position } = change;
-  const subject = { robotId: robot.id, taskId: task.id };
+  const subject = { robotId: robot.id, taskId: task?.id ?? null };
   const payload = { position: { ...position } };
-  const events: EventInput[] = [
-    {
+  const events: EventInput[] = [];
+
+  if (phase !== robot.phase) {
+    events.push({
       ...subject,
       eventType: 'ROBOT_PHASE_CHANGED',
       payload: { from: robot.phase, to: phase },
-    },
-  ];
+    });
+  }
 
   if (isLoaded(change)) {
     events.unshift({ ...subject, eventType: 'ROBOT_LOADED', payload });

@@ -1,19 +1,21 @@
 import type { RobotPhase } from '../../../generated/prisma/enums.js';
 import { measureDistances } from './find-path.js';
 import { isSameCell, type Cell, type Grid } from './grid.js';
+import { planParking, type ParkingWorld } from './parking.js';
 import {
   compareIds,
   getNextPhase,
+  isAvailable,
+  isReturning,
   type DeliveryTask,
   type EngineRobot,
 } from './robot-state.js';
 import { runTick, type RobotOutcome } from './simulation-engine.js';
-import type { World } from './traffic-manager.js';
 
 const MIN_SLOW_DELIVERY_TICKS = 200;
 const SLOW_DELIVERY_TICKS_PER_CELL = 10;
 
-export interface DeliveryWorld extends World {
+export interface DeliveryWorld extends ParkingWorld {
   queuedTasks: readonly DeliveryTask[];
 }
 
@@ -24,7 +26,7 @@ export interface Assignment {
 
 export interface PhaseChange {
   robot: EngineRobot;
-  task: DeliveryTask;
+  task: DeliveryTask | null;
   position: Cell;
   phase: RobotPhase;
   target: Cell | null;
@@ -35,13 +37,15 @@ export interface TickResult {
   outcomes: RobotOutcome[];
   phaseChanges: PhaseChange[];
   slowRobots: EngineRobot[];
+  plannedRobots: EngineRobot[];
+  abandonedTrips: EngineRobot[];
 }
 
 export const getSlowDeliveryTicks = ({ span }: Grid): number =>
   Math.max(MIN_SLOW_DELIVERY_TICKS, span * SLOW_DELIVERY_TICKS_PER_CELL);
 
-export const isFree = ({ mode, phase, task }: EngineRobot): boolean =>
-  phase === 'IDLE' && mode !== 'FAULTY' && task === null;
+export const isFree = (robot: EngineRobot): boolean =>
+  isAvailable(robot) && robot.mode !== 'FAULTY' && robot.task === null;
 
 export const isBlocked = ({ mode, refuge }: EngineRobot): boolean =>
   mode === 'WAITING' || refuge !== null;
@@ -123,17 +127,20 @@ function startTask(
 }
 
 const TARGETS: Readonly<
-  Record<RobotPhase, (task: DeliveryTask) => Cell | null>
+  Record<RobotPhase, (task: DeliveryTask | null) => Cell | null>
 > = {
   IDLE: () => null,
-  TO_PICKUP: ({ pickup }) => pickup,
-  LOADING: ({ pickup }) => pickup,
-  TO_DROPOFF: ({ dropoff }) => dropoff,
-  UNLOADING: ({ dropoff }) => dropoff,
+  TO_PICKUP: (task) => task?.pickup ?? null,
+  LOADING: (task) => task?.pickup ?? null,
+  TO_DROPOFF: (task) => task?.dropoff ?? null,
+  UNLOADING: (task) => task?.dropoff ?? null,
+  RETURNING_TO_CHARGER: () => null,
+  PARKED: () => null,
 };
 
 function findPhaseChanges(
   robots: readonly EngineRobot[],
+  plannedRobots: ReadonlyMap<string, EngineRobot>,
   outcomes: readonly RobotOutcome[],
 ): PhaseChange[] {
   const positions = new Map(
@@ -142,17 +149,21 @@ function findPhaseChanges(
 
   return robots.flatMap((robot) => {
     const { task } = robot;
+    const planned = plannedRobots.get(robot.id) ?? robot;
     const position = positions.get(robot.id) ?? robot.position;
-    const phase = getNextPhase(robot, position);
+    const phase = getNextPhase(planned, position);
+    const target =
+      phase === planned.phase ? planned.target : TARGETS[phase](task);
+    const isChanged = phase !== robot.phase || planned.target !== robot.target;
 
-    return task && phase !== robot.phase
-      ? [{ robot, task, position, phase, target: TARGETS[phase](task) }]
+    return isChanged && (task !== null || isAvailable(robot))
+      ? [{ robot, task, position, phase, target }]
       : [];
   });
 }
 
 export function runDeliveryTick(world: DeliveryWorld): TickResult {
-  const { tick, grid } = world;
+  const { tick, grid, reservedCells = [] } = world;
   const assignments = assignTasks(world);
   const tasks = new Map(assignments.map(({ robot, task }) => [robot.id, task]));
   const robots = world.robots.map((robot) => {
@@ -160,12 +171,27 @@ export function runDeliveryTick(world: DeliveryWorld): TickResult {
 
     return task ? startTask(robot, task, tick) : robot;
   });
-  const outcomes = runTick({ ...world, robots });
+  const planned = planParking({ ...world, robots });
+  const plannedRobots = [...planned.values()];
+  const outcomes = runTick({
+    ...world,
+    robots: plannedRobots,
+    reservedCells: [
+      ...reservedCells,
+      ...plannedRobots
+        .filter(isReturning)
+        .flatMap(({ target }) => target ?? []),
+    ],
+  });
 
   return {
     assignments,
     outcomes,
-    phaseChanges: findPhaseChanges(robots, outcomes),
+    phaseChanges: findPhaseChanges(robots, planned, outcomes),
+    plannedRobots,
+    abandonedTrips: robots.filter(
+      (robot) => isReturning(robot) && planned.get(robot.id) !== robot,
+    ),
     slowRobots: robots.filter(
       ({ assignedTick }) =>
         assignedTick !== null &&

@@ -528,6 +528,7 @@ describe('Transport tasks API with PostgreSQL', () => {
         Object.values(methods).map(({ operationId }) => operationId),
       );
     expect(operationIds.sort()).toEqual([
+      'cancelTransportTask',
       'createTransportTask',
       'getTransportTask',
       'listTransportTasks',

@@ -46,7 +46,13 @@ function createPrismaMock() {
     platform: { findFirst: vi.fn() },
     simulationRun: { findFirst: vi.fn() },
     simulationEvent: { create: vi.fn() },
-    transportTask: { create: vi.fn(), findFirst: vi.fn(), findMany: vi.fn() },
+    transportTask: {
+      create: vi.fn(),
+      findFirst: vi.fn(),
+      findMany: vi.fn(),
+      findUniqueOrThrow: vi.fn(),
+      update: vi.fn(),
+    },
   };
 }
 
@@ -263,6 +269,96 @@ describe('TransportTasksService', () => {
         status: 404,
         message: 'Задание не найдено.',
       });
+    });
+  });
+
+  describe('cancel', () => {
+    const cancel = () => service.cancel(OWNER_ID, 'task');
+
+    beforeEach(() => {
+      prisma.transportTask.findFirst.mockResolvedValue({
+        warehouseId: WAREHOUSE_ID,
+      });
+      prisma.transportTask.findUniqueOrThrow.mockResolvedValue(task);
+      prisma.transportTask.update.mockResolvedValue({
+        ...task,
+        status: 'CANCELLED',
+      });
+    });
+
+    it('cancels a queued task of the owner', async () => {
+      await expect(cancel()).resolves.toEqual({
+        ...response,
+        status: 'CANCELLED',
+      });
+
+      expect(prisma.transportTask.findFirst.mock.calls[0]?.[0]).toMatchObject({
+        where: { id: 'task', warehouse: { ownerId: OWNER_ID } },
+      });
+      expect(prisma.transportTask.update).toHaveBeenCalledExactlyOnceWith({
+        where: { id: 'task' },
+        data: { status: 'CANCELLED' },
+      });
+    });
+
+    it.each([
+      [null, 0],
+      [{ id: 'run', currentTick: 7n }, 1],
+    ])('tells an active run about it (%o)', async (run, count) => {
+      prisma.simulationRun.findFirst.mockResolvedValue(run);
+
+      await cancel();
+
+      expect(prisma.simulationEvent.create.mock.calls).toEqual(
+        Array(count).fill([
+          {
+            data: {
+              simulationRunId: 'run',
+              taskId: 'task',
+              tick: 7n,
+              eventType: 'TASK_CANCELLED',
+            },
+          },
+        ]),
+      );
+    });
+
+    it('checks the status only after locking the warehouse', async () => {
+      await cancel();
+
+      expect(prisma.$queryRaw.mock.calls[0]?.slice(1)).toEqual([
+        WAREHOUSE_ID,
+        OWNER_ID,
+      ]);
+      const [lock] = prisma.$queryRaw.mock.invocationCallOrder;
+      const [read] =
+        prisma.transportTask.findUniqueOrThrow.mock.invocationCallOrder;
+      expect(lock).toBeLessThan(read ?? 0);
+    });
+
+    it.each(['IN_PROGRESS', 'COMPLETED', 'ERROR', 'CANCELLED'])(
+      'rejects a task that is %s',
+      async (status) => {
+        prisma.transportTask.findUniqueOrThrow.mockResolvedValue({ status });
+
+        await expect(cancel()).rejects.toMatchObject({
+          status: 409,
+          message: 'Отменить можно только задание, которое ещё в очереди.',
+        });
+        expect(prisma.transportTask.update).not.toHaveBeenCalled();
+      },
+    );
+
+    it('rejects an unknown task and a warehouse that is gone', async () => {
+      prisma.$queryRaw.mockReset().mockResolvedValue([]);
+      await expect(cancel()).rejects.toMatchObject({ status: 404 });
+
+      prisma.transportTask.findFirst.mockResolvedValue(null);
+      await expect(cancel()).rejects.toMatchObject({
+        status: 404,
+        message: 'Задание не найдено.',
+      });
+      expect(prisma.transportTask.update).not.toHaveBeenCalled();
     });
   });
 });

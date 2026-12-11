@@ -16,6 +16,7 @@ function createPrismaMock() {
 describe('SimulationTickService', () => {
   let prisma: ReturnType<typeof createPrismaMock>;
   let service: SimulationTickService;
+  const feed = { publish: vi.fn() };
 
   beforeEach(() => {
     prisma = createPrismaMock();
@@ -26,7 +27,7 @@ describe('SimulationTickService', () => {
       .mockResolvedValueOnce([{ width: 5, height: 5 }])
       .mockResolvedValue([]);
     prisma.simulationRun.findFirst.mockResolvedValue({ currentTick: 7n });
-    service = new SimulationTickService(prisma as never);
+    service = new SimulationTickService(prisma as never, feed as never);
   });
 
   it('advances the run by one tick', async () => {

@@ -1,15 +1,15 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { getStatus } from './engine/robot-state.js';
 import type {
   ListRobotStatesQuery,
   RobotRouteResponse,
   RobotStateResponse,
   RobotStatesResponse,
-  RobotStatus,
 } from './simulation-robots.schemas.js';
 
-const robotState = {
+export const robotState = {
   robotId: true,
   x: true,
   y: true,
@@ -33,18 +33,7 @@ type RobotStateRow = Prisma.RobotRuntimeStateGetPayload<{
   select: typeof robotState;
 }>;
 
-function getStatus({
-  mode,
-  phase,
-}: Pick<RobotStateRow, 'mode' | 'phase'>): RobotStatus {
-  if (mode !== 'ACTIVE') {
-    return mode;
-  }
-
-  return phase === 'IDLE' ? 'FREE' : 'BUSY';
-}
-
-function toResponse({
+export function toRobotState({
   robotId,
   x,
   y,
@@ -95,7 +84,7 @@ export class SimulationRobotsService {
     if (!run) {
       throw new NotFoundException('Симуляция не найдена.');
     }
-    const items = run.robotStates.map(toResponse);
+    const items = run.robotStates.map(toRobotState);
 
     return {
       items:
@@ -123,7 +112,7 @@ export class SimulationRobotsService {
       throw new NotFoundException('Робот не найден.');
     }
 
-    return toResponse(state);
+    return toRobotState(state);
   }
 
   async getRoute(

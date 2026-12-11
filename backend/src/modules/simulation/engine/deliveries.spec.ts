@@ -186,7 +186,7 @@ describe('a delivery', () => {
           robot.phase,
           phase,
           position.x,
-          task.id,
+          task?.id,
         ]),
     ).flat();
 

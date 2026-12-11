@@ -19,6 +19,7 @@ import type {
   SimulationRunsResponse,
   StartSimulationInput,
 } from './simulation.schemas.js';
+import { toBreakdownAlert } from './robot-faults.service.js';
 import { createInitialState, findStartProblem } from './simulation.start.js';
 import { SimulationRunnerService } from './simulation-runner.service.js';
 import { stopRun } from './stop-run.js';
@@ -97,12 +98,30 @@ export class SimulationService {
       if (problem !== null) {
         throw new UnprocessableEntityException(problem);
       }
+      const lastRun = await tx.simulationRun.findFirst({
+        where: { warehouseId },
+        orderBy: [{ startedAt: 'desc' }, { id: 'desc' }],
+        select: {
+          robotStates: { where: { mode: 'FAULTY' }, select: { robotId: true } },
+        },
+      });
+      const faultyIds = new Set(
+        lastRun?.robotStates.map(({ robotId }) => robotId),
+      );
+      const faultyRobots = warehouse.robots.filter(({ id }) =>
+        faultyIds.has(id),
+      );
       const run = await tx.simulationRun.create({
         data: {
           warehouseId,
           tickDurationMs,
           robotStates: {
-            createMany: { data: warehouse.robots.map(createInitialState) },
+            createMany: {
+              data: warehouse.robots.map((robot) => ({
+                ...createInitialState(robot),
+                ...(faultyIds.has(robot.id) && { mode: 'FAULTY' as const }),
+              })),
+            },
           },
           taskAssignments: {
             createMany: {
@@ -114,6 +133,16 @@ export class SimulationService {
             },
           },
           events: { create: { tick: 0, eventType: 'SIMULATION_STARTED' } },
+          ...(faultyRobots.length > 0 && {
+            alerts: {
+              createMany: {
+                data: faultyRobots.map(({ id, name, assignedTask }) => ({
+                  ...toBreakdownAlert(id, name, assignedTask?.id ?? null),
+                  createdTick: 0,
+                })),
+              },
+            },
+          }),
         },
       });
 

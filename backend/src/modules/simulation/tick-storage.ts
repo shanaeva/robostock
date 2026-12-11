@@ -9,8 +9,9 @@ import {
   toPhaseEvents,
 } from './delivery-storage.js';
 import { hasReachedRefuge, type TickResult } from './engine/deliveries.js';
-import type { EngineRobot } from './engine/robot-state.js';
+import { isResting, type EngineRobot } from './engine/robot-state.js';
 import type { RobotOutcome, TrafficAlert } from './engine/simulation-engine.js';
+import { saveAbandonedTrips } from './parking-storage.js';
 
 interface AlertTemplate {
   severity: AlertSeverity;
@@ -44,11 +45,11 @@ const hasMoved = ({ robot, position }: RobotOutcome): boolean =>
   !isSameCell(robot.position, position);
 
 const hasArrived = (outcome: RobotOutcome): boolean => {
-  const { target, phase } = outcome.robot;
+  const { target } = outcome.robot;
 
   return target
     ? isSameCell(target, outcome.position)
-    : phase === 'IDLE' && hasReachedRefuge(outcome);
+    : isResting(outcome.robot) && hasReachedRefuge(outcome);
 };
 
 const hasChanged = (outcome: RobotOutcome): boolean =>
@@ -63,7 +64,8 @@ const hasStoppedWaiting = ({ robot, mode }: RobotOutcome): boolean =>
   robot.mode === 'WAITING' && mode !== 'WAITING';
 
 const hasProgressed = (outcome: RobotOutcome): boolean =>
-  hasStoppedWaiting(outcome) && outcome.robot.refuge === null;
+  hasMoved(outcome) &&
+  (outcome.robot.refuge === null || outcome.robot.task === null);
 
 const toIds = (outcomes: readonly RobotOutcome[]): string[] =>
   outcomes.map(({ robot }) => robot.id);
@@ -108,6 +110,8 @@ export function loadRobots(
       CASE WHEN task.id IS NOT NULL THEN
         json_build_object(
           'id', task.id,
+          'pickupPlatformId', task."pickupPlatformId",
+          'dropoffPlatformId', task."dropoffPlatformId",
           'pickup', json_build_object('x', task."pickupX", 'y', task."pickupY"),
           'dropoff',
           json_build_object('x', task."dropoffX", 'y', task."dropoffY")
@@ -117,7 +121,8 @@ export function loadRobots(
       state.phase,
       state.mode,
       state."waitReason",
-      state."waitingSinceTick"::float8 AS "waitingSinceTick"
+      state."waitingSinceTick"::float8 AS "waitingSinceTick",
+      state."updatedTick"::float8 AS "updatedTick"
     FROM robot_runtime_states AS state
     JOIN robots AS robot ON robot.id = state."robotId"
     LEFT JOIN routes AS route
@@ -269,7 +274,7 @@ async function saveAlerts(
   tick: number,
   outcomes: readonly RobotOutcome[],
 ): Promise<void> {
-  const resumedIds = toIds(outcomes.filter(hasProgressed));
+  const progressedIds = toIds(outcomes.filter(hasProgressed));
   const alerts = outcomes.flatMap(({ robot, alert }) => {
     if (!alert) {
       return [];
@@ -289,9 +294,13 @@ async function saveAlerts(
     ];
   });
 
-  if (resumedIds.length > 0) {
+  if (progressedIds.length > 0) {
     await tx.alert.updateMany({
-      where: { simulationRunId, robotId: { in: resumedIds }, status: 'OPEN' },
+      where: {
+        simulationRunId,
+        robotId: { in: progressedIds },
+        status: 'OPEN',
+      },
       data: { status: 'RESOLVED', resolvedAt: new Date() },
     });
   }
@@ -399,10 +408,12 @@ export async function saveTick(
   tick: number,
   result: TickResult,
 ): Promise<void> {
-  const { assignments, outcomes, phaseChanges, slowRobots } = result;
+  const { assignments, outcomes, phaseChanges, slowRobots, abandonedTrips } =
+    result;
 
   await saveAssignments(tx, simulationRunId, tick, assignments);
   await saveRobots(tx, simulationRunId, tick, outcomes);
+  await saveAbandonedTrips(tx, simulationRunId, abandonedTrips);
   await createRoutes(tx, simulationRunId, tick, outcomes);
   await advanceRoutes(tx, simulationRunId, outcomes);
   await saveAlerts(tx, simulationRunId, tick, outcomes);

@@ -70,6 +70,7 @@ function createPrismaMock() {
     },
     taskAssignment: { updateMany: vi.fn() },
     route: { updateMany: vi.fn() },
+    alert: { updateMany: vi.fn() },
   };
 }
 

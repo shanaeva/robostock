@@ -6,6 +6,7 @@ import { compareSeniority, findRefugePaths } from './right-of-way.js';
 import {
   compareIds,
   isHolding,
+  isReturning,
   isSteppingAside,
   isTravelling,
   type EngineRobot,
@@ -32,21 +33,24 @@ const getWaitStart = ({ waitingSinceTick }: EngineRobot): number =>
   waitingSinceTick ?? Number.MAX_SAFE_INTEGER;
 
 const comparePriority = (a: EngineRobot, b: EngineRobot): number =>
-  getWaitStart(a) - getWaitStart(b) || compareIds(a, b);
+  Number(isReturning(a)) - Number(isReturning(b)) ||
+  getWaitStart(a) - getWaitStart(b) ||
+  compareIds(a, b);
 
 const isPlanningDue = (robot: EngineRobot, tick: number): boolean =>
   robot.mode !== 'WAITING' ||
   (tick - robot.waitingSinceTick) % REROUTE_INTERVAL_TICKS === 0;
 
-const hasHeldTooLong = (robot: EngineRobot, tick: number): boolean =>
+export const hasHeldTooLong = (robot: EngineRobot, tick: number): boolean =>
   robot.mode === 'WAITING' && tick - robot.waitingSinceTick >= HOLD_LIMIT_TICKS;
 
 const isStuck = (robot: EngineRobot, tick: number): boolean =>
-  isHolding(robot) ||
-  (robot.mode === 'WAITING' &&
-    robot.nextStep !== null &&
-    robot.refuge === null &&
-    isPlanningDue(robot, tick));
+  !isReturning(robot) &&
+  (isHolding(robot) ||
+    (robot.mode === 'WAITING' &&
+      robot.nextStep !== null &&
+      robot.refuge === null &&
+      isPlanningDue(robot, tick)));
 
 function findAnyPath(
   { grid, robots }: World,

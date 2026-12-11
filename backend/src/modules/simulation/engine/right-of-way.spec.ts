@@ -430,6 +430,38 @@ describe('several robots', () => {
     });
   });
 
+  it('let an idle robot out backwards when others close the way ahead', () => {
+    const rows = [
+      '.........',
+      '.#.#.#.#.',
+      '.#..aiB#.',
+      '.#.#.#.#.',
+      '.........',
+    ];
+    const { grid, find } = parseMap(...rows);
+    const simulation = new EngineSimulation(grid, [
+      makeTraveller('a', find('a'), find('B'), { assignedTick: 1 }),
+      makeRobot('i', find('i')),
+      makeRobot('n', at(6, 1)),
+      makeRobot('s', at(6, 3)),
+    ]);
+
+    simulation.advanceUntilArrival(60);
+
+    expect(simulation.get('a').position).toEqual(find('B'));
+  });
+
+  it('let an idle robot out although another one closes its way out', () => {
+    const simulation = simulate(['..###', '.caiA', '..###'], { a: ['A', 1] }, [
+      'c',
+      'i',
+    ]);
+
+    simulation.advanceUntilArrival(60);
+
+    expect(simulation.get('a').position).toEqual(at(4, 1));
+  });
+
   it('do not push a faulty robot out of the way', () => {
     const simulation = simulate(['##.##', 'ai..A'], { a: ['A', 1] }, ['i']);
     simulation.advance();

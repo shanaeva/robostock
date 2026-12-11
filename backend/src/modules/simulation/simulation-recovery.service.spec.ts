@@ -16,6 +16,7 @@ function createPrismaMock() {
     simulationRun: { findFirst: vi.fn(), findMany: vi.fn(), update: vi.fn() },
     taskAssignment: { updateMany: vi.fn() },
     route: { updateMany: vi.fn() },
+    alert: { updateMany: vi.fn() },
   };
 }
 

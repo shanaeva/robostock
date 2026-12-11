@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
   Inject,
   Param,
   Post,
@@ -10,6 +11,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
+  ApiConflictResponse,
   ApiCreatedResponse,
   ApiForbiddenResponse,
   ApiHeader,
@@ -88,6 +90,26 @@ export class TransportTasksController {
     query: ListTransportTasksQuery,
   ) {
     return this.tasks.list(ownerId, warehouseId, query);
+  }
+
+  @Post('transport-tasks/:taskId/cancel')
+  @HttpCode(200)
+  @UseGuards(SecurityGuard)
+  @ApiHeader({ name: 'X-CSRF-Token', required: true })
+  @ApiOperation({
+    operationId: 'cancelTransportTask',
+    summary: 'Отменить задание, которое ещё в очереди',
+  })
+  @ApiOkResponse({ standardSchema: transportTaskSchema })
+  @ApiConflictResponse({ standardSchema: apiErrorSchema })
+  @ApiForbiddenResponse({ standardSchema: apiErrorSchema })
+  @ApiTooManyRequestsResponse({ standardSchema: apiErrorSchema })
+  @ApiServiceUnavailableResponse({ standardSchema: apiErrorSchema })
+  cancel(
+    @CurrentOwnerId() ownerId: string,
+    @Param('taskId', { schema: transportTaskIdSchema }) taskId: string,
+  ) {
+    return this.tasks.cancel(ownerId, taskId);
   }
 
   @Get('transport-tasks/:taskId')

@@ -13,6 +13,7 @@ const transportTaskStatusSchema = z.enum([
   'IN_PROGRESS',
   'COMPLETED',
   'ERROR',
+  'CANCELLED',
 ]);
 
 export const createTransportTaskSchema = z

@@ -10,11 +10,13 @@ import {
   type PhaseChange,
   type TickResult,
 } from '../src/modules/simulation/engine/deliveries.js';
-import type {
-  DeliveryTask,
-  EngineRobot,
-  RobotCondition,
-  Traveller,
+import {
+  isResting,
+  isReturning,
+  type DeliveryTask,
+  type EngineRobot,
+  type RobotCondition,
+  type Traveller,
 } from '../src/modules/simulation/engine/robot-state.js';
 import type { RobotOutcome } from '../src/modules/simulation/engine/simulation-engine.js';
 
@@ -26,6 +28,12 @@ export interface RobotOptions {
   refuge?: Cell | null;
   task?: DeliveryTask | null;
   assignedTick?: number | null;
+  updatedTick?: number;
+}
+
+export interface ParkingOptions {
+  stations?: readonly Cell[];
+  parkingDelayTicks?: number;
 }
 
 export const ACTIVE: RobotCondition = {
@@ -62,6 +70,7 @@ export const makeRobot = (
   phase: 'IDLE',
   task: null,
   assignedTick: null,
+  updatedTick: 0,
   ...details,
 });
 
@@ -129,6 +138,7 @@ export class EngineSimulation {
   constructor(
     private readonly grid: Grid,
     robots: readonly EngineRobot[],
+    private readonly parking: ParkingOptions = {},
   ) {
     for (const robot of robots) {
       this.robots.set(robot.id, robot);
@@ -163,7 +173,7 @@ export class EngineSimulation {
 
   setCondition(id: string, condition: RobotCondition): void {
     const robot = this.get(id);
-    this.robots.set(id, { ...robot, ...condition });
+    this.robots.set(id, { ...robot, ...condition, updatedTick: this.tick });
   }
 
   get reservedCells(): readonly Cell[] {
@@ -197,6 +207,7 @@ export class EngineSimulation {
       robots: this.state,
       queuedTasks: this.queue,
       reservedCells: this.reservedCells,
+      ...this.parking,
     });
 
     for (const { robot, task } of result.assignments) {
@@ -211,7 +222,12 @@ export class EngineSimulation {
         refuge: null,
         task,
         assignedTick: this.tick,
+        updatedTick: this.tick,
       });
+    }
+
+    for (const { id } of result.abandonedTrips) {
+      this.paths.delete(id);
     }
 
     for (const outcome of result.outcomes) {
@@ -242,8 +258,12 @@ export class EngineSimulation {
     const remaining = isSameCell(robot.position, position)
       ? path
       : path.slice(1);
+    const isChanged =
+      !isSameCell(robot.position, position) ||
+      outcome.mode !== robot.mode ||
+      outcome.waitReason !== robot.waitReason;
     const isRefugeLeft =
-      (robot.phase === 'IDLE' && hasReachedRefuge(outcome)) ||
+      (isResting(robot) && hasReachedRefuge(outcome)) ||
       (robot.target !== null && isSameCell(position, robot.target));
     this.paths.set(robot.id, remaining);
     this.robots.set(robot.id, {
@@ -252,17 +272,32 @@ export class EngineSimulation {
       position,
       nextStep: remaining[0] ?? null,
       refuge: isRefugeLeft ? null : robot.refuge,
+      updatedTick: isChanged ? this.tick : this.get(robot.id).updatedTick,
     });
   }
 
-  private applyPhase({ robot: { id }, phase, target }: PhaseChange): void {
+  private applyPhase({ robot: old, phase, target }: PhaseChange): void {
+    const { id } = old;
     const robot = this.get(id);
     const isDone = phase === 'IDLE';
+
+    if (isReturning({ phase }) || old.phase === 'PARKED') {
+      this.robots.set(id, {
+        ...robot,
+        phase,
+        target,
+        updatedTick: this.tick,
+      });
+
+      return;
+    }
     this.paths.delete(id);
     this.robots.set(id, {
       ...robot,
+      ...(isResting({ phase }) ? ACTIVE : {}),
       phase,
       target,
+      updatedTick: this.tick,
       nextStep: null,
       refuge: null,
       task: isDone ? null : robot.task,

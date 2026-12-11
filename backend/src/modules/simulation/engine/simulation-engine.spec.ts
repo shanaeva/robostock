@@ -224,6 +224,24 @@ describe('runTick', () => {
       ]);
     });
 
+    it('reports a target that becomes unreachable during a wait', () => {
+      const { grid: map, find } = parseMap('a#T');
+      const alertsAt = (tick: number, reason: 'NO_PATH' | 'CELL_OCCUPIED') =>
+        runTick({
+          tick,
+          grid: map,
+          robots: [
+            makeTraveller('a', find('a'), find('T'), {
+              condition: waiting(0, reason),
+            }),
+          ],
+        }).map(({ alert }) => alert);
+
+      expect(alertsAt(3, 'CELL_OCCUPIED')).toEqual(['UNREACHABLE_TARGET']);
+      expect(alertsAt(3, 'NO_PATH')).toEqual([null]);
+      expect(alertsAt(STALLED_AFTER_TICKS, 'NO_PATH')).toEqual([null]);
+    });
+
     it('reports an unreachable target at once and only once', () => {
       const simulation = simulateMap(['a#T'], { a: 'T' });
       const alerts = Array.from({ length: 60 }, () => simulation.advance())

@@ -21,6 +21,8 @@ export interface DeliveryTask {
   id: string;
   pickup: Cell;
   dropoff: Cell;
+  pickupPlatformId?: string | null;
+  dropoffPlatformId?: string | null;
 }
 
 export type EngineRobot = RobotCondition & {
@@ -33,6 +35,7 @@ export type EngineRobot = RobotCondition & {
   phase: RobotPhase;
   task: DeliveryTask | null;
   assignedTick: number | null;
+  updatedTick: number;
 };
 
 export type Traveller = EngineRobot & { target: Cell };
@@ -43,11 +46,30 @@ export type RobotEvent =
 const MOVING_PHASES: ReadonlySet<RobotPhase> = new Set([
   'TO_PICKUP',
   'TO_DROPOFF',
+  'RETURNING_TO_CHARGER',
 ]);
 
-export const canMove = ({ mode, phase, refuge }: EngineRobot): boolean =>
-  mode !== 'FAULTY' &&
-  (MOVING_PHASES.has(phase) || (phase === 'IDLE' && refuge !== null));
+export const isResting = ({ phase }: Pick<EngineRobot, 'phase'>): boolean =>
+  phase === 'IDLE' || phase === 'PARKED';
+
+export const isReturning = ({ phase }: Pick<EngineRobot, 'phase'>): boolean =>
+  phase === 'RETURNING_TO_CHARGER';
+
+export const isAvailable = (robot: Pick<EngineRobot, 'phase'>): boolean =>
+  isResting(robot) || isReturning(robot);
+
+export function getStatus(robot: Pick<EngineRobot, 'mode' | 'phase'>) {
+  if (robot.mode !== 'ACTIVE') {
+    return robot.mode;
+  }
+
+  return isAvailable(robot) ? 'FREE' : 'BUSY';
+}
+
+export const canMove = (robot: EngineRobot): boolean =>
+  robot.mode !== 'FAULTY' &&
+  (MOVING_PHASES.has(robot.phase) ||
+    (isResting(robot) && robot.refuge !== null));
 
 export const isHolding = ({ position, refuge }: EngineRobot): boolean =>
   refuge !== null && isSameCell(position, refuge);
@@ -86,7 +108,7 @@ export function transition(
 }
 
 export function getNextPhase(
-  { mode, phase, target }: EngineRobot,
+  { mode, phase, target, position: oldPosition }: EngineRobot,
   position: Cell,
 ): RobotPhase {
   const hasArrived = target !== null && isSameCell(position, target);
@@ -105,5 +127,9 @@ export function getNextPhase(
     case 'UNLOADING':
     case 'IDLE':
       return 'IDLE';
+    case 'RETURNING_TO_CHARGER':
+      return hasArrived ? 'PARKED' : phase;
+    case 'PARKED':
+      return isSameCell(position, oldPosition) ? phase : 'IDLE';
   }
 }

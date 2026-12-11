@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Inject,
   Injectable,
   NotFoundException,
@@ -10,6 +11,7 @@ import type {
   TaskAssignment,
   TransportTask,
 } from '../../generated/prisma/client.js';
+import type { SimulationEventType } from '../../generated/prisma/enums.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { ACTIVE_RUN } from '../simulation/active-run.js';
 import { loadGrid } from '../simulation/tick-storage.js';
@@ -27,6 +29,7 @@ import type {
 } from './transport-tasks.schemas.js';
 
 const WAREHOUSE_NOT_FOUND = 'Склад не найден.';
+const TASK_NOT_FOUND = 'Задание не найдено.';
 
 function toResponse(task: TransportTask): TransportTaskResponse {
   return {
@@ -75,6 +78,28 @@ async function findPlatform(
   }
 
   return platform;
+}
+
+async function saveEvent(
+  tx: Prisma.TransactionClient,
+  { id: taskId, warehouseId }: TransportTask,
+  eventType: SimulationEventType,
+): Promise<void> {
+  const run = await tx.simulationRun.findFirst({
+    where: { warehouseId, ...ACTIVE_RUN },
+    select: { id: true, currentTick: true },
+  });
+
+  if (run) {
+    await tx.simulationEvent.create({
+      data: {
+        simulationRunId: run.id,
+        taskId,
+        tick: run.currentTick,
+        eventType,
+      },
+    });
+  }
 }
 
 @Injectable()
@@ -134,21 +159,41 @@ export class TransportTasksService {
           createdByUserId: ownerId,
         },
       });
-      const run = await tx.simulationRun.findFirst({
-        where: { warehouseId, ...ACTIVE_RUN },
-        select: { id: true, currentTick: true },
+      await saveEvent(tx, task, 'TASK_CREATED');
+
+      return toResponse(task);
+    });
+  }
+
+  cancel(ownerId: string, taskId: string): Promise<TransportTaskResponse> {
+    return runWarehouseTransaction(this.prisma, async (tx) => {
+      const owned = await tx.transportTask.findFirst({
+        where: { id: taskId, warehouse: { ownerId } },
+        select: { warehouseId: true },
       });
 
-      if (run) {
-        await tx.simulationEvent.create({
-          data: {
-            simulationRunId: run.id,
-            taskId: task.id,
-            tick: run.currentTick,
-            eventType: 'TASK_CREATED',
-          },
-        });
+      if (
+        !owned ||
+        !(await lockOwnedWarehouse(tx, owned.warehouseId, ownerId))
+      ) {
+        throw new NotFoundException(TASK_NOT_FOUND);
       }
+      const { status } = await tx.transportTask.findUniqueOrThrow({
+        where: { id: taskId },
+        select: { status: true },
+      });
+
+      if (status !== 'QUEUED') {
+        throw new ConflictException(
+          'Отменить можно только задание, которое ещё в очереди.',
+        );
+      }
+
+      const task = await tx.transportTask.update({
+        where: { id: taskId },
+        data: { status: 'CANCELLED' },
+      });
+      await saveEvent(tx, task, 'TASK_CANCELLED');
 
       return toResponse(task);
     });
@@ -193,7 +238,7 @@ export class TransportTasksService {
     });
 
     if (!task) {
-      throw new NotFoundException('Задание не найдено.');
+      throw new NotFoundException(TASK_NOT_FOUND);
     }
     const [assignment] = task.assignments;
 

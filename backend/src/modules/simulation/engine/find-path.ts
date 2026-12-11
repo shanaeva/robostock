@@ -3,7 +3,6 @@ import { isSameCell, type Cell, type Grid } from './grid.js';
 interface Visit {
   cell: Cell;
   cameFrom: Visit | null;
-  distance: number;
 }
 
 export const DIRECTIONS: readonly Cell[] = [
@@ -27,26 +26,47 @@ function* explore(
   grid: Grid,
   from: Cell,
   avoided: readonly Cell[],
-): Generator<Visit> {
+): Generator<Visit[]> {
   if (!grid.isFree(from)) {
     return;
   }
   const closed = grid.createMask(avoided);
-  const queue: Visit[] = [{ cell: from, cameFrom: null, distance: 0 }];
+  let layer: Visit[] = [{ cell: from, cameFrom: null }];
   closed[grid.indexOf(from)] = 1;
 
-  for (const visit of queue) {
-    yield visit;
+  while (layer.length > 0) {
+    yield layer;
+    const nextLayer: Visit[] = [];
 
-    for (const { x, y } of DIRECTIONS) {
-      const cell = { x: visit.cell.x + x, y: visit.cell.y + y };
+    for (const visit of layer) {
+      for (const { x, y } of DIRECTIONS) {
+        const cell = { x: visit.cell.x + x, y: visit.cell.y + y };
 
-      if (grid.isFree(cell) && closed[grid.indexOf(cell)] === 0) {
-        closed[grid.indexOf(cell)] = 1;
-        queue.push({ cell, cameFrom: visit, distance: visit.distance + 1 });
+        if (grid.isFree(cell) && closed[grid.indexOf(cell)] === 0) {
+          closed[grid.indexOf(cell)] = 1;
+          nextLayer.push({ cell, cameFrom: visit });
+        }
       }
     }
+    layer = nextLayer;
   }
+}
+
+function findClosest(
+  grid: Grid,
+  from: Cell,
+  isGoal: (cell: Cell) => boolean,
+  avoided: readonly Cell[],
+): Visit[] {
+  for (const layer of explore(grid, from, avoided)) {
+    const goals = layer.filter(({ cell }) => isGoal(cell));
+
+    if (goals.length > 0) {
+      return goals;
+    }
+  }
+
+  return [];
 }
 
 export function findNearest(
@@ -55,13 +75,18 @@ export function findNearest(
   isGoal: (cell: Cell) => boolean,
   avoided: readonly Cell[] = [],
 ): Cell[] | null {
-  for (const visit of explore(grid, from, avoided)) {
-    if (isGoal(visit.cell)) {
-      return toPath(visit);
-    }
-  }
+  const [visit] = findClosest(grid, from, isGoal, avoided);
 
-  return null;
+  return visit ? toPath(visit) : null;
+}
+
+export function findClosestCells(
+  grid: Grid,
+  from: Cell,
+  isGoal: (cell: Cell) => boolean,
+  avoided: readonly Cell[] = [],
+): Cell[] {
+  return findClosest(grid, from, isGoal, avoided).map(({ cell }) => cell);
 }
 
 export function findPath(
@@ -83,9 +108,13 @@ export function measureDistances(
   avoided: readonly Cell[] = [],
 ): ReadonlyMap<number, number> {
   const distances = new Map<number, number>();
+  let distance = 0;
 
-  for (const { cell, distance } of explore(grid, from, avoided)) {
-    distances.set(grid.indexOf(cell), distance);
+  for (const layer of explore(grid, from, avoided)) {
+    for (const { cell } of layer) {
+      distances.set(grid.indexOf(cell), distance);
+    }
+    distance += 1;
   }
 
   return distances;

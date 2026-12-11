@@ -22,6 +22,10 @@ export async function stopRun(
     where: activeInRun,
     data: { status: 'REPLACED' },
   });
+  await tx.alert.updateMany({
+    where: { simulationRunId: id, status: 'OPEN' },
+    data: { status: 'RESOLVED', resolvedAt: endedAt },
+  });
 
   return tx.simulationRun.update({
     where: { id },

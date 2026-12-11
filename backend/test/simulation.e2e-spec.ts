@@ -1061,13 +1061,17 @@ describe('Simulation API with PostgreSQL', () => {
         )
         .sort(),
     ).toEqual([
+      'breakDownRobot',
       'getActiveSimulation',
       'getSimulationRobot',
       'getSimulationRobotRoute',
       'getSimulationRun',
+      'listSimulationAlerts',
+      'listSimulationEvents',
       'listSimulationRobots',
       'listSimulationRuns',
       'pauseSimulation',
+      'recoverRobot',
       'resumeSimulation',
       'startSimulation',
       'stopSimulation',

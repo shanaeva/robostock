@@ -52,7 +52,7 @@ export async function login(app: TestApp, email: string) {
   const agent = request.agent(app.getHttpServer());
   const csrf = await agent.get('/auth/csrf').expect(200);
   const { csrfToken } = csrf.body as { csrfToken: string };
-  await agent
+  const response = await agent
     .post('/auth/login')
     .set('X-CSRF-Token', csrfToken)
     .send({ email, password: PASSWORD, rememberMe: false })
@@ -60,6 +60,10 @@ export async function login(app: TestApp, email: string) {
 
   return {
     agent,
+    cookie: response
+      .get('Set-Cookie')
+      ?.map((cookie) => cookie.split(';')[0])
+      .join('; '),
     get: (path: string) => agent.get(path),
     send: (method: 'post' | 'patch' | 'delete', path: string, body?: object) =>
       agent[method](path).set('X-CSRF-Token', csrfToken).send(body),

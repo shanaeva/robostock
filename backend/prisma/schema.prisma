@@ -45,6 +45,8 @@ enum RobotPhase {
   LOADING
   TO_DROPOFF
   UNLOADING
+  RETURNING_TO_CHARGER
+  PARKED
 }
 
 enum RobotMode {
@@ -67,6 +69,7 @@ enum TransportTaskStatus {
   IN_PROGRESS
   COMPLETED
   ERROR
+  CANCELLED
 }
 
 enum TaskAssignmentStatus {
@@ -106,6 +109,7 @@ enum SimulationEventType {
   STEP_DENIED
   ROUTE_REPLANNED
   DEADLOCK_DETECTED
+  TASK_CANCELLED
 }
 
 enum AlertCategory {

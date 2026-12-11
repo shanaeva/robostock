@@ -4,6 +4,7 @@ import {
   canMove,
   compareIds,
   isHolding,
+  isResting,
   isTravelling,
   type EngineRobot,
   type Traveller,
@@ -19,7 +20,7 @@ export const compareSeniority = (a: EngineRobot, b: EngineRobot): number =>
   getAssignedTick(a) - getAssignedTick(b) || compareIds(a, b);
 
 const canStepAside = (robot: EngineRobot): boolean =>
-  robot.phase === 'IDLE'
+  isResting(robot)
     ? robot.mode !== 'FAULTY' &&
       (robot.refuge === null || robot.mode === 'WAITING')
     : robot.mode === 'WAITING' && canMove(robot);
@@ -77,9 +78,11 @@ class RightOfWay {
     blocker: EngineRobot,
     forbidden: readonly Cell[],
   ): boolean {
+    const others = this.world.robots.filter(({ id }) => id !== robot.id);
     const way = isTravelling(blocker)
       ? this.findWay(blocker)
-      : this.findRefugePath(blocker, forbidden, []);
+      : (this.findRefugePath(blocker, forbidden, others) ??
+        this.findRefugePath(blocker, forbidden, []));
 
     return (
       way !== null &&

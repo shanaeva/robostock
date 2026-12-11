@@ -18,7 +18,15 @@ export const robotStateSchema = z
     position: pointSchema,
     mode: z.enum(['ACTIVE', 'WAITING', 'FAULTY']),
     status: robotStatusSchema,
-    phase: z.enum(['IDLE', 'TO_PICKUP', 'LOADING', 'TO_DROPOFF', 'UNLOADING']),
+    phase: z.enum([
+      'IDLE',
+      'TO_PICKUP',
+      'LOADING',
+      'TO_DROPOFF',
+      'UNLOADING',
+      'RETURNING_TO_CHARGER',
+      'PARKED',
+    ]),
     currentTaskId: z.uuid().nullable(),
     carriedTaskId: z.uuid().nullable(),
     hasCargo: z.boolean(),
@@ -62,7 +70,6 @@ export const robotRouteSchema = z
   })
   .meta({ id: 'RobotRoute' });
 
-export type RobotStatus = z.infer<typeof robotStatusSchema>;
 export type ListRobotStatesQuery = z.infer<typeof listRobotStatesQuerySchema>;
 export type RobotStateResponse = z.infer<typeof robotStateSchema>;
 export type RobotStatesResponse = z.infer<typeof robotStatesResponseSchema>;

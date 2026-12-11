@@ -37,6 +37,7 @@ const ALERT_CATEGORIES: Readonly<Record<RobotWaitReason, TrafficAlert>> = {
 };
 
 function findAlert(
+  robot: EngineRobot,
   condition: RobotCondition,
   tick: number,
 ): TrafficAlert | null {
@@ -44,11 +45,12 @@ function findAlert(
     return null;
   }
   const { waitReason, waitingSinceTick } = condition;
-  const alertAfterTicks = waitReason === 'NO_PATH' ? 0 : STALLED_AFTER_TICKS;
+  const isDue =
+    waitReason === 'NO_PATH'
+      ? robot.waitReason !== 'NO_PATH'
+      : tick - waitingSinceTick === STALLED_AFTER_TICKS;
 
-  return tick - waitingSinceTick === alertAfterTicks
-    ? ALERT_CATEGORIES[waitReason]
-    : null;
+  return isDue ? ALERT_CATEGORIES[waitReason] : null;
 }
 
 export function runTick(world: World): RobotOutcome[] {
@@ -68,7 +70,7 @@ export function runTick(world: World): RobotOutcome[] {
       robot,
       position,
       newPath: plan.newPaths.get(robot.id) ?? null,
-      alert: findAlert(condition, tick),
+      alert: findAlert(robot, condition, tick),
     };
   };
   const moved = granted.map(({ robot, to }) =>
