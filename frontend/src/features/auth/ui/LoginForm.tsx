@@ -4,6 +4,13 @@ import Link from 'next/link';
 import { useEffect } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { getErrorMessage, useLogin } from '../model';
+import {
+  authButton,
+  authInput,
+  authLink,
+  emailPattern,
+  PasswordInput,
+} from './auth-controls';
 
 type FormValues = {
   email: string;
@@ -18,7 +25,13 @@ export function LoginForm({
   defaultEmail?: string;
   from?: string;
 }) {
-  const { register, handleSubmit, reset, control } = useForm<FormValues>({
+  const {
+    register,
+    handleSubmit,
+    reset,
+    control,
+    formState: { errors },
+  } = useForm<FormValues>({
     defaultValues: { rememberMe: false },
   });
 
@@ -36,64 +49,96 @@ export function LoginForm({
 
   return (
     <form
+      noValidate
       onSubmit={handleSubmit((data) => login(data))}
-      className="flex flex-col gap-5"
+      className="flex flex-col gap-4"
     >
-      <h1 className="text-2xl font-semibold text-slate-900">Вход</h1>
+      <div className="flex flex-col gap-3">
+        <h1 className="text-2xl leading-8 font-semibold">Вход</h1>
+        <p className="text-sm leading-5 text-muted-foreground">
+          Войдите в систему управления складами
+        </p>
+      </div>
 
-      {errorMessage && <p className="text-sm text-red-600">{errorMessage}</p>}
+      {errorMessage && (
+        <p role="alert" className="text-sm text-destructive">
+          {errorMessage}
+        </p>
+      )}
 
-      <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700">
+      <label className="flex flex-col gap-2 text-sm leading-none font-medium">
         Email
         <input
           type="email"
           autoComplete="email"
-          className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-3 focus:ring-blue-500/15"
-          {...register('email', { required: true })}
+          placeholder="name@example.com"
+          className={authInput}
+          aria-invalid={Boolean(errors.email)}
+          aria-describedby={errors.email ? 'email-error' : undefined}
+          {...register('email', {
+            required: 'Введите email',
+            pattern: emailPattern,
+          })}
         />
+        {errors.email && (
+          <span
+            id="email-error"
+            role="alert"
+            className="text-sm text-destructive"
+          >
+            {errors.email.message}
+          </span>
+        )}
       </label>
 
-      <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700">
-        Пароль
-        <input
-          type="password"
+      <div className="flex flex-col gap-2 text-sm leading-none font-medium">
+        <label htmlFor="login-password">Пароль</label>
+        <PasswordInput
+          id="login-password"
           autoComplete="current-password"
-          className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-3 focus:ring-blue-500/15"
-          {...register('password', { required: true })}
+          placeholder="••••••••"
+          aria-invalid={Boolean(errors.password)}
+          aria-describedby={errors.password ? 'password-error' : undefined}
+          {...register('password', { required: 'Введите пароль' })}
         />
-      </label>
+        {errors.password && (
+          <span
+            id="password-error"
+            role="alert"
+            className="text-sm text-destructive"
+          >
+            {errors.password.message}
+          </span>
+        )}
+      </div>
 
-      <label className="flex items-center gap-2 text-sm text-slate-600">
+      <label className="flex items-center gap-2 text-sm leading-none font-medium">
         <input
           type="checkbox"
-          className="rounded border-slate-300"
+          className="size-4 accent-primary"
           {...register('rememberMe')}
         />
         Запомнить меня
       </label>
 
-      <button
-        type="submit"
-        disabled={isPending}
-        className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50 transition-colors"
-      >
+      <button type="submit" disabled={isPending} className={authButton}>
         {isPending ? 'Входим…' : 'Войти'}
       </button>
 
-      <p className="text-sm text-center text-slate-500">
+      <p className="text-center text-sm leading-none font-medium text-muted-foreground">
         <Link
           href={
             email
               ? `/auth/forgot-password?email=${encodeURIComponent(email)}`
               : '/auth/forgot-password'
           }
-          className="font-medium text-blue-600 hover:underline"
+          className={authLink}
         >
           Забыли пароль?
         </Link>
       </p>
 
-      <p className="text-sm text-center text-slate-500">
+      <p className="text-center text-sm leading-none font-medium text-muted-foreground">
         Нет аккаунта?{' '}
         <Link
           href={
@@ -101,7 +146,7 @@ export function LoginForm({
               ? `/auth/register?email=${encodeURIComponent(email)}`
               : '/auth/register'
           }
-          className="font-medium text-blue-600 hover:underline"
+          className={authLink}
         >
           Зарегистрироваться
         </Link>

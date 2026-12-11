@@ -8,8 +8,8 @@
 
 RoboStock — платформа управления складом с симуляцией роботов. Сейчас реализованы:
 авторизация (регистрация с кодом из письма, вход, refresh, сброс пароля), профиль
-пользователя, CRUD складов и backend редактора карты склада (роботы, препятствия,
-станции; UI редактора на фронтенде нет).
+пользователя и настройки аккаунта, CRUD складов и редактор карты склада
+(роботы, препятствия, станции).
 Симуляция роботов, WebSocket, Redis, очереди и мониторинг из `backend/README.md`
 («Планируемые технологии») **ещё не внедрены**: не используй их как существующие.
 
@@ -112,9 +112,9 @@ pnpm format:check                           # Prettier по всему репо�
 - [`README.md`](README.md) — запуск; [`backend/README.md`](backend/README.md);
   [`frontend/README.md`](frontend/README.md); [`CONTRIBUTING.md`](CONTRIBUTING.md);
   [`frontend/src/_pages/warehouses/README.md`](frontend/src/_pages/warehouses/README.md).
-- `docs/API.md` описывает только `/health` и `/auth/*`. Эндпоинтов `/warehouses`
-  и карты склада там нет; актуальный контракт — Zod-схемы в
-  `backend/src/modules/*/*.schemas.ts` и Swagger (`/docs`, `/docs-json`).
+- [`docs/API.md`](docs/API.md) описывает `/health`, авторизацию, настройки аккаунта,
+  склады и карту. Полные схемы см. в `backend/src/modules/*/*.schemas.ts`
+  и Swagger (`/docs`, `/docs-json`).
 - В коде остались следы стартового шаблона (название «NestJS Starter Kit» в
   Swagger, пакет `@starter/backend`, `name: nest-starter` в `compose.yaml`).
   Не считай их частью продукта и не переименовывай без задачи.

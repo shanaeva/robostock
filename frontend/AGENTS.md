@@ -21,7 +21,8 @@ Radix (`react-dialog`, `react-slot`), `class-variance-authority`, `clsx`,
 `tailwind-merge`, `lucide-react`, MSW 2, Vitest 5, Steiger.
 
 **Не установлены, не используй как существующие:** Zustand (клиентского стора
-нет), shadcn/ui CLI (`components.json` отсутствует; подключение запланировано позже), Axios, Redux, Playwright/Cypress.
+нет), shadcn/ui CLI (`components.json` отсутствует; подключение запланировано позже), Axios, Redux, Cypress.
+Playwright установлен для браузерных тестов Storybook.
 Нужен новый инструмент — сначала согласуй с пользователем.
 
 ## Команды
@@ -108,11 +109,14 @@ pnpm format:check
 - Tailwind CSS 4: утилитарные классы, глобальные стили и токены — в
   `app/styles/globals.css`. Классы собирай через `cn()` из `@/shared/lib`.
 - Примитивы в `shared/ui` (`button`, `input`, `dialog`) — адаптация shadcn/ui на
-  Radix + `cva`, подключены через `shared/ui/index.ts`. shadcn/ui будет
+  Radix + `cva`. Импортируй примитивы из их модулей, например `@/shared/ui/button`.
+  shadcn/ui будет
   добавлен позже: до этого CLI не запускай и `components.json` не создавай.
   Нужен новый примитив — добавь по тому же образцу вручную; после подключения
   shadcn используй его CLI и обнови этот раздел.
-- Иконки — `lucide-react`. Цвета в существующем коде — палитра blue/slate; держись её.
+- Иконки — `lucide-react`. Экраны аутентификации используют семантические токены
+  из `app/styles/globals.css`, например `bg-background`, `bg-card`, `bg-primary`
+  и `text-destructive`.
 - Доступность: у полей `label`, у кнопок-иконок `aria-label`, диалоги на Radix.
 
 ## Формы и валидация
@@ -121,8 +125,9 @@ pnpm format:check
   сущности, если переиспользуется (`warehouseCreateSchema`). Типы значений —
   `z.infer<typeof schema>`.
 - `zodResolver` из `@hookform/resolvers/zod` используют формы `features/manage-warehouse`
-  — это образец для новых форм. Формы `features/auth` работают без resolver
-  (правила проверяет бэкенд); не переписывай их без задачи.
+  — это образец для новых форм. В `features/auth` правила полей задаются через
+  `register` React Hook Form, клиентские ошибки отображаются рядом с полями
+  через `formState.errors`. Бэкенд проверяет входные данные независимо.
 - Сообщения валидации — на русском («Введите email»). Правила (длина имени 1–100,
   размеры 1–500) бери из констант `entities/warehouse/model/constants.ts`, а не
   дублируй числа.
@@ -133,19 +138,22 @@ pnpm format:check
 
 ## Тестирование
 
-- Vitest, окружение `node`; файлы `src/**/*.test.{ts,mjs}` рядом с кодом;
+- Vitest, окружение по умолчанию `node`; файлы `src/**/*.test.{ts,mjs}` рядом с кодом;
   алиас `@/` настроен в `vitest.config.mjs`. Запуск: `pnpm --filter frontend test`.
 - Существующие тесты — логика и API-слой (`safe-redirect`, `client`, `http-api`,
   MSW-интеграция, хуки). Для HTTP используй MSW (`server.use(...)` для ошибок и
   пустых ответов, сброс обработчиков после каждого теста).
-- `@testing-library/react` и `jsdom` в devDependencies, но тестов компонентов и
-  настройки `environment: 'jsdom'` в проекте **пока нет**. Нужен тест компонента —
-  включи jsdom для конкретного файла и скажи об этом в PR; e2e-тестов фронтенда нет.
+- Тесты формы входа в `features/auth/ui/login-form.test.ts` используют
+  `@testing-library/react` и включают jsdom для этого файла через
+  `@vitest-environment jsdom`. Для новых unit-тестов компонентов включай jsdom
+  на уровне файла.
+- Storybook проверяет компоненты и страницы, в том числе авторизацию, профиль и настройки.
+  Общие помощники для сторис лежат в `.storybook/` и импортируются через `@stories/*`.
+  Запуск — `pnpm --filter frontend test:storybook`, сборка — `pnpm --filter frontend build-storybook`.
 - Новая логика (схемы, хуки, адаптеры, обработка ошибок) — с тестами. Чисто
   визуальные правки тестами не покрыты; проверь вручную в `pnpm --filter frontend dev`.
 
 ## Чего в проекте ещё нет (не придумывай)
 
 i18n, тёмная тема переключателем (есть только `prefers-color-scheme` в
-`globals.css`), глобальный error boundary / `error.tsx`, Storybook, UI
-редактора карты склада (бэкенд `warehouse-map` готов; экранов на фронтенде не найдено), WebSocket-клиент.
+`globals.css`), глобальный error boundary / `error.tsx`, WebSocket-клиент.

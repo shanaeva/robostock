@@ -1,6 +1,7 @@
+import { demoPlayback } from '@stories/demo-playback';
 import { Trigger } from '@radix-ui/react-dialog';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { expect, waitFor, within } from 'storybook/test';
 import { Button } from './button';
 import {
   Dialog,
@@ -52,7 +53,9 @@ function DialogExample({
 
 export const Default: Story = {
   render: (args) => <DialogExample {...args} />,
-  play: async ({ canvasElement }) => {
+  play: async (context) => {
+    const { canvasElement } = context;
+    const { userEvent } = demoPlayback(context);
     const canvas = within(canvasElement);
     const page = within(canvasElement.ownerDocument.body);
     await userEvent.click(

@@ -59,7 +59,7 @@ export function WarehouseCreateForm({ onSubmit, onCancel }: Props) {
           <p
             id="warehouse-name-error"
             role="alert"
-            className="text-sm text-red-700"
+            className="text-sm text-destructive"
           >
             {errors.name.message}
           </p>
@@ -83,16 +83,24 @@ export function WarehouseCreateForm({ onSubmit, onCancel }: Props) {
               step={1}
               aria-invalid={Boolean(errors[field.name])}
               aria-describedby={
-                errors[field.name] ? `warehouse-${field.name}-error` : undefined
+                errors[field.name]
+                  ? `warehouse-${field.name}-hint warehouse-${field.name}-error`
+                  : `warehouse-${field.name}-hint`
               }
               readOnly={isSubmitting}
               {...register(field.name, { valueAsNumber: true })}
             />
+            <p
+              id={`warehouse-${field.name}-hint`}
+              className="text-xs text-muted-foreground"
+            >
+              От {WAREHOUSE_DIMENSION_MIN} до {WAREHOUSE_DIMENSION_MAX}
+            </p>
             {errors[field.name] && (
               <p
                 id={`warehouse-${field.name}-error`}
                 role="alert"
-                className="text-sm text-red-700"
+                className="text-sm text-destructive"
               >
                 {errors[field.name]?.message}
               </p>
@@ -101,7 +109,7 @@ export function WarehouseCreateForm({ onSubmit, onCancel }: Props) {
         ))}
       </div>
       {errors.root && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-destructive">
           {errors.root.message}
         </p>
       )}

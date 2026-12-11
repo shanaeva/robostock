@@ -4,6 +4,13 @@ import Link from 'next/link';
 import { ToastContainer } from 'react-toastify';
 import { useQuery } from '@tanstack/react-query';
 import {
+  AlertCircle,
+  ArrowLeft,
+  Box,
+  CircleCheck,
+  LoaderCircle,
+} from 'lucide-react';
+import {
   getWarehouseDetails,
   getWarehouseErrorMessage,
   type WarehouseDetails,
@@ -11,6 +18,8 @@ import {
 import { WarehouseEditor } from '@/widgets/warehouse-editor';
 import { loadLayout } from '../model/loadLayout';
 import { useMapSaving, MAP_SAVE_ERROR } from '@/features/save-warehouse-map';
+import { Button } from '@/shared/ui/button';
+import { cn } from '@/shared/lib/utils';
 
 function editorSnapshot(warehouse: WarehouseDetails) {
   return { warehouse, layout: loadLayout(warehouse) };
@@ -26,13 +35,13 @@ export function WarehouseEditorContent({
 
 function WarehouseEditorSession({ warehouseId }: { warehouseId: string }) {
   const saving = useMapSaving(warehouseId);
-  let saveMessage = 'Все изменения сохранены';
-
-  if (saving.state.status === 'paused') {
-    saveMessage = MAP_SAVE_ERROR;
-  } else if (saving.state.pendingActions) {
-    saveMessage = `Сохраняем изменения… (${saving.state.pendingActions})`;
-  }
+  const paused = saving.state.status === 'paused';
+  const pending = saving.state.pendingActions;
+  const ProgressIcon = pending ? LoaderCircle : CircleCheck;
+  const SaveIcon = paused ? AlertCircle : ProgressIcon;
+  const progressMessage = pending
+    ? `Сохраняем изменения… (${pending})`
+    : 'Все изменения сохранены';
   const query = useQuery({
     queryKey: ['warehouses', 'details', warehouseId],
     queryFn: ({ signal }) => getWarehouseDetails(warehouseId, signal),
@@ -45,49 +54,85 @@ function WarehouseEditorSession({ warehouseId }: { warehouseId: string }) {
   });
 
   return (
-    <main lang="ru" className="flex h-dvh flex-col text-zinc-900">
-      <header className="flex flex-wrap items-center gap-4 border-b border-zinc-200 px-6 py-4">
-        <Link
-          href="/warehouses"
-          className="text-sm text-blue-700 underline"
-          onNavigate={(event) => {
-            if (!saving.confirmLeave()) {
-              event.preventDefault();
-            }
-          }}
-        >
-          Мои склады
-        </Link>
-        <h1 className="text-xl font-semibold">
-          {query.data?.warehouse.name ?? 'Редактор склада'}
-        </h1>
-        {query.data && (
-          <span className="text-sm text-zinc-600">
-            {query.data.warehouse.width} × {query.data.warehouse.height}
+    <div
+      lang="ru"
+      className="flex min-h-dvh flex-col bg-background font-sans text-foreground lg:h-dvh"
+    >
+      <header className="flex min-h-14 items-center gap-4 border-b border-border bg-card px-4 sm:px-6">
+        <span className="flex items-center gap-2 text-xl font-semibold tracking-tight text-primary sm:text-2xl">
+          <span className="grid size-8 place-items-center rounded-field bg-primary text-primary-foreground">
+            <Box className="size-5" aria-hidden="true" />
           </span>
-        )}
+          RoboStock
+        </span>
+        <span className="hidden border-l border-border pl-4 text-xs text-muted-foreground sm:inline">
+          Управление складами
+        </span>
       </header>
-      {query.isError && (
-        <div className="space-y-3 p-6">
-          <p role="alert">{getWarehouseErrorMessage(query.error)}</p>
-          <button
-            type="button"
-            className="rounded border px-4 py-2"
-            disabled={query.isFetching}
-            onClick={() => void query.refetch()}
-          >
-            {query.isFetching ? 'Загрузка…' : 'Повторить загрузку'}
-          </button>
+      <main className="flex min-h-0 flex-1 flex-col gap-4 px-4 pt-3 pb-4 sm:px-6 lg:gap-6">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <Button asChild variant="ghost" size="sm">
+            <Link
+              href="/warehouses"
+              onNavigate={(event) => {
+                if (!saving.confirmLeave()) {
+                  event.preventDefault();
+                }
+              }}
+            >
+              <ArrowLeft aria-hidden="true" /> Мои склады
+            </Link>
+          </Button>
+          <h1 className="min-w-0 max-w-full text-lg font-semibold [overflow-wrap:anywhere] sm:border-l sm:border-border sm:pl-3">
+            {query.data?.warehouse.name ?? 'Редактор склада'}
+          </h1>
+          {query.data && (
+            <>
+              <span className="rounded-full border border-border px-2 text-xs whitespace-nowrap">
+                {query.data.warehouse.width} × {query.data.warehouse.height}{' '}
+                клеток
+              </span>
+              <p
+                role="status"
+                className={cn(
+                  'flex min-w-0 items-start gap-2 text-sm text-muted-foreground sm:ml-auto',
+                  paused &&
+                    'basis-full rounded-field border border-warning-border bg-warning-surface px-3 py-2 text-warning',
+                )}
+              >
+                <SaveIcon
+                  className={cn(
+                    'size-4 shrink-0',
+                    !paused &&
+                      pending > 0 &&
+                      'animate-spin motion-reduce:animate-none',
+                  )}
+                  aria-hidden="true"
+                />
+                {paused ? MAP_SAVE_ERROR : progressMessage}
+              </p>
+            </>
+          )}
         </div>
-      )}
-      {!query.isError && query.data && (
-        <>
-          <p
-            role="status"
-            className="border-b bg-amber-50 px-6 py-2 text-sm text-amber-900"
-          >
-            {saveMessage}
-          </p>
+        {query.isError && (
+          <div className="grid min-h-64 content-center justify-items-center gap-4 rounded-surface border border-border bg-card p-6 text-center">
+            <AlertCircle
+              className="size-6 text-destructive"
+              aria-hidden="true"
+            />
+            <p role="alert" className="text-sm">
+              {getWarehouseErrorMessage(query.error)}
+            </p>
+            <Button
+              variant="outline"
+              disabled={query.isFetching}
+              onClick={() => void query.refetch()}
+            >
+              {query.isFetching ? 'Загрузка…' : 'Повторить загрузку'}
+            </Button>
+          </div>
+        )}
+        {!query.isError && query.data && (
           <WarehouseEditor
             key={warehouseId}
             columns={query.data.warehouse.width}
@@ -95,14 +140,21 @@ function WarehouseEditorSession({ warehouseId }: { warehouseId: string }) {
             initialLayout={query.data.layout}
             onCommit={saving.enqueue}
           />
-        </>
-      )}
-      {!query.isError && !query.data && (
-        <p role="status" className="p-6">
-          Загружаем карту склада…
-        </p>
-      )}
+        )}
+        {!query.isError && !query.data && (
+          <p
+            role="status"
+            className="flex min-h-64 items-center justify-center gap-2 rounded-surface border border-border bg-card p-6 text-sm text-muted-foreground"
+          >
+            <LoaderCircle
+              className="size-5 animate-spin motion-reduce:animate-none"
+              aria-hidden="true"
+            />
+            Загружаем карту склада…
+          </p>
+        )}
+      </main>
       <ToastContainer position="bottom-right" />
-    </main>
+    </div>
   );
 }

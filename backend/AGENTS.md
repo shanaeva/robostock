@@ -64,8 +64,8 @@ src/
 ## API
 
 - Глобального префикса нет. Роуты — по `@Controller('warehouses')` и т. п.
-  Контракт API: [`docs/API.md`](../docs/API.md) (покрывает только `/health` и
-  `/auth/*`) и Swagger `/docs`, `/docs-json`.
+  Контракт API описан в [`docs/API.md`](../docs/API.md) и Swagger
+  (`/docs`, `/docs-json`).
 - Новый эндпоинт: Zod-схема → контроллер → сервис → `operationId` и ответы в
   Swagger (`@ApiOperation({ operationId })`, `@ApiOkResponse({ standardSchema })`,
   `@ApiBadRequestResponse({ standardSchema: apiErrorSchema })` и т. д.) →
@@ -155,6 +155,3 @@ src/
 
 - Версионирования API, глобального префикса, rate limit вне `SecurityGuard`,
   ролевой модели за пределами `USER`/`ADMIN` в коде нет — не придумывай.
-- `docs/API.md` не описывает `/warehouses` и карту склада; источник правды для
-  них — схемы и контроллеры. При изменении этих эндпоинтов предложи пользователю
-  дописать `docs/API.md`.

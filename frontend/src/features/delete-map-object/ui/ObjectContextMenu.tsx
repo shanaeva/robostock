@@ -1,4 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef } from 'react';
+import { Trash2 } from 'lucide-react';
+import { Button } from '@/shared/ui/button';
 
 type ObjectContextMenuProps = {
   x: number;
@@ -6,6 +8,7 @@ type ObjectContextMenuProps = {
   canDelete: boolean;
   onDelete: () => void;
   onClose: () => void;
+  restoreFocus: () => void;
 };
 
 export function ObjectContextMenu({
@@ -14,6 +17,7 @@ export function ObjectContextMenu({
   canDelete,
   onDelete,
   onClose,
+  restoreFocus,
 }: ObjectContextMenuProps) {
   const menuRef = useRef<HTMLDivElement>(null);
   const actionRef = useRef<HTMLButtonElement>(null);
@@ -57,28 +61,43 @@ export function ObjectContextMenu({
       ref={menuRef}
       role="menu"
       aria-label="Действия с объектом"
-      className="fixed z-20 w-52 max-w-[calc(100vw-1rem)] cursor-auto rounded-md border border-zinc-200 bg-white p-1 text-sm text-zinc-900 shadow-lg"
+      className="fixed z-20 min-w-32 max-w-52 cursor-auto rounded-control border border-border bg-card p-1 text-sm text-foreground shadow-sm"
       onPointerDown={(event) => event.stopPropagation()}
       onContextMenu={(event) => event.preventDefault()}
       onKeyDown={(event) => {
-        if (event.key === 'Tab') {
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          restoreFocus();
+          onClose();
+        }
+      }}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) {
           onClose();
         }
       }}
     >
-      <button
+      <Button
         ref={actionRef}
-        type="button"
+        variant="danger"
         role="menuitem"
         aria-disabled={!canDelete}
         aria-describedby={canDelete ? undefined : blockedMessageId}
-        className="w-full cursor-pointer rounded px-2 py-1.5 text-left font-medium text-red-700 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-red-600 aria-disabled:cursor-default aria-disabled:text-zinc-500 aria-disabled:hover:bg-transparent"
-        onClick={onDelete}
+        className="w-full justify-start px-2 aria-disabled:cursor-default aria-disabled:text-muted-foreground aria-disabled:hover:bg-transparent"
+        onClick={() => {
+          if (canDelete) {
+            onDelete();
+            restoreFocus();
+          }
+        }}
       >
-        Удалить
-      </button>
+        <Trash2 aria-hidden="true" /> Удалить
+      </Button>
       {!canDelete && (
-        <p id={blockedMessageId} className="px-2 pb-1 text-xs text-zinc-600">
+        <p
+          id={blockedMessageId}
+          className="px-2 pb-1 text-xs text-muted-foreground"
+        >
           Сначала удалите привязанных роботов.
         </p>
       )}

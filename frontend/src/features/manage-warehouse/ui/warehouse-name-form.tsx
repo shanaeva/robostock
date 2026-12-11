@@ -53,14 +53,14 @@ export function WarehouseNameForm({ initialName, onSubmit, onCancel }: Props) {
           <p
             id="warehouse-name-error"
             role="alert"
-            className="text-sm text-red-700"
+            className="text-sm text-destructive"
           >
             {errors.name.message}
           </p>
         )}
       </div>
       {errors.root && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-destructive">
           {errors.root.message}
         </p>
       )}
