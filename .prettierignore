@@ -14,3 +14,6 @@ backend/src/generated/
 
 backups/
 frontend/next-env.d.ts
+
+.agents/
+.claude/skills/

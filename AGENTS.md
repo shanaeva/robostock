@@ -107,6 +107,29 @@ pnpm format:check                           # Prettier по всему репо�
    `git reset --hard`, удаление миграций) без явного разрешения.
 6. Миграции Prisma, уже применённые другими, не редактируй — добавляй новые.
 
+## Макеты (Penpot)
+
+Макеты лежат в файле Penpot «Main» (страницы Components, Auth, Warehouses,
+Warehouse editor). Подключены библиотеки: shadcn/ui for Penpot, Lucide-icons,
+tailwind-kit, Color palette kit. Работа с Penpot MCP — скилл `penpot-design`
+(`.claude/skills/penpot-design`, копия в `.agents/skills/penpot-design`).
+
+- Сначала ищи готовый компонент в shadcn, затем в локальных (страница Components:
+  `Field`, `Badge / with icon`, `Icon tile`, `Top navigation`). Кнопки, поля,
+  диалоги, тосты, селекты и бейджи свободными досками не рисуй.
+- Цвета и типографику бери из библиотек (tailwind-kit, Color palette kit), а не
+  вводи hex вручную. Исключения согласуй с пользователем.
+- Состояния (ошибка, загрузка, disabled) задавай вариантами компонента
+  (`invalid`, `inline-start` + `Spinner`), а не перекраской.
+- Если подходящего shadcn-компонента нет, сделай локальный на странице Components
+  и добавь аннотацию «Код: …» с тем, что брать в коде.
+- Имена слоёв осмысленные: без `Text`, `Rectangle`, `Board` по умолчанию.
+- Перед массовой заменой сделай резервную копию файла.
+- Ограничения API плагина: в экземпляр компонента нельзя добавить слой (можно
+  скрыть, заменить через `swapComponent` или положить рядом); слои между
+  страницами не переносятся; `waitForLayoutUpdate` уходит в таймаут;
+  `export_shape` вызывай по одному; для MCP нужен `sessionId` сессии с файлом «Main».
+
 ## Документация и известные пробелы
 
 - [`README.md`](README.md) — запуск; [`backend/README.md`](backend/README.md);

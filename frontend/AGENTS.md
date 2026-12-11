@@ -118,6 +118,12 @@ pnpm format:check
   из `app/styles/globals.css`, например `bg-background`, `bg-card`, `bg-primary`
   и `text-destructive`.
 - Доступность: у полей `label`, у кнопок-иконок `aria-label`, диалоги на Radix.
+- Для нового UI и редизайна экранов в Claude Code используй скилл `frontend-design`
+  (плагин `frontend-design@claude-plugins-official`, указан в `.claude/settings.json`;
+  Claude Code предложит установить его после того, как ты доверишь проекту папку).
+  В других агентах (Codex и т. п.) плагин недоступен — опирайся на правила этого
+  раздела. Скилл не заменяет правила из этого раздела: токены из `globals.css`,
+  примитивы из `shared/ui`, `cn()`.
 
 ## Формы и валидация
 
