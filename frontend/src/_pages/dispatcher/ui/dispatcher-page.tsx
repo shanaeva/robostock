@@ -11,6 +11,7 @@ import {
 import { Button } from '@/shared/ui/button';
 import { dispatcherWarehouse } from '../model/dispatcher-warehouse';
 import { DispatcherContent } from './dispatcher-content';
+import { DispatcherSkeleton } from './dispatcher-skeleton';
 
 export function DispatcherPage({
   warehouseId,
@@ -40,21 +41,7 @@ function Warehouse({ id }: { id: string }) {
   const query = useWarehouseDetails(id, dispatcherWarehouse);
 
   if (query.isPending) {
-    return (
-      <main
-        role="status"
-        className="flex flex-1 flex-col gap-2 p-2 motion-safe:animate-pulse"
-      >
-        <span className="sr-only">Загружаем диспетчерскую…</span>
-        <div className="h-14 rounded-field bg-muted" />
-        <div className="grid flex-1 gap-2 lg:grid-cols-[16rem_1fr_20rem]">
-          <div className="bg-muted" />
-          <div className="bg-muted" />
-          <div className="bg-muted" />
-        </div>
-        <div className="h-10 bg-muted" />
-      </main>
-    );
+    return <DispatcherSkeleton />;
   }
 
   if (query.isError) {

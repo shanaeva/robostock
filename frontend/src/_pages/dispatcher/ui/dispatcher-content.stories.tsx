@@ -1,14 +1,18 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { expect } from 'storybook/test';
 
 import { AppHeader } from '@/widgets/app-header';
 import {
+  authError,
   authStoryDecorator,
   authStoryParameters,
   mockAuth,
   demoName,
+  pendingAuth,
 } from '@stories/auth-story-helpers';
 import { dispatcherWarehouse } from '../model/dispatcher-warehouse';
 import { DispatcherContent } from './dispatcher-content';
+import { DispatcherPage } from './dispatcher-page';
 
 const warehouse = dispatcherWarehouse({
   id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
@@ -51,24 +55,76 @@ const meta = {
   beforeEach: () => {
     mockAuth({ '/auth/me': () => ({ user: { name: demoName } }) });
   },
-  decorators: [
-    function WithHeader(Story) {
-      return (
-        <div
-          lang="ru"
-          className="flex min-h-dvh flex-col bg-background text-foreground lg:h-dvh"
-        >
-          <AppHeader demoOwner />
-          <Story />
-        </div>
-      );
-    },
-    authStoryDecorator,
-  ],
+  decorators: [authStoryDecorator],
+  render: (args) => (
+    <div
+      lang="ru"
+      className="flex min-h-dvh flex-col bg-background text-foreground lg:h-dvh"
+    >
+      <AppHeader demoOwner />
+      <DispatcherContent {...args} />
+    </div>
+  ),
 } satisfies Meta<typeof DispatcherContent>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
+
+function pageWithResponse(reply: () => unknown) {
+  return {
+    beforeEach: () =>
+      mockAuth({
+        '/auth/me': () => ({ user: { name: demoName } }),
+        [`/warehouses/${warehouse.id}`]: reply,
+      }),
+    render: () => <DispatcherPage warehouseId={warehouse.id} />,
+  };
+}
+
+export const Loading: Story = {
+  ...pageWithResponse(pendingAuth),
+  play: async ({ canvas }) => {
+    const status = canvas.getByRole('status');
+    await expect(status).toHaveTextContent('Загружаем диспетчерскую');
+    await expect(status).toBeVisible();
+    await expect(status.getBoundingClientRect().width).toBeGreaterThan(100);
+  },
+};
+
+export const InvalidWarehouseId: Story = {
+  render: () => <DispatcherPage warehouseId="invalid" />,
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('alert')).toHaveTextContent('Выберите склад');
+    await expect(
+      canvas.getByRole('link', { name: 'Мои склады' }),
+    ).toHaveAttribute('href', '/warehouses');
+  },
+};
+
+export const WarehouseUnavailable: Story = {
+  ...pageWithResponse(authError(404, 'Склад не найден')),
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole('alert')).toHaveTextContent(
+      'Склад не найден или больше недоступен',
+    );
+    await expect(
+      canvas.getByRole('link', { name: 'Мои склады' }),
+    ).toHaveAttribute('href', '/warehouses');
+  },
+};
+
+export const LoadError: Story = {
+  ...pageWithResponse(() => Promise.reject(new TypeError('Failed to fetch'))),
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole('alert')).toHaveTextContent(
+      'Проверьте соединение',
+    );
+    await expect(
+      canvas.getByRole('button', { name: 'Повторить загрузку' }),
+    ).toBeEnabled();
+  },
+};
+
 export const Ready: Story = {};
 export const Running: Story = {
   args: { simulation: { status: 'running', tick: 124 } },
