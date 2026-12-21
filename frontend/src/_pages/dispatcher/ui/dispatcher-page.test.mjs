@@ -114,16 +114,42 @@ it('renders an independent robot and switches monitoring sections', async () => 
   const start = screen.getByRole('button', { name: 'Запустить' });
   expect(start.disabled).toBe(true);
   expect(start.title).toBe('Запуск симуляции пока недоступен');
-  const events = screen.getByText('Журнал событий');
+  const events = screen.getByRole('tab', { name: 'Журнал событий' });
+  const runs = screen.getByRole('tab', { name: 'История запусков' });
+  const alerts = screen.getByRole('tab', { name: 'Проблемы', selected: true });
+  expect(screen.getByRole('tablist').contains(events)).toBe(true);
+  expect(screen.queryByRole('tabpanel')).toBeNull();
   const monitoring = screen.getByLabelText('Мониторинг');
   monitoring.scrollIntoView = vi.fn();
   fireEvent.click(events);
   expect(monitoring.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
-  expect(events.getAttribute('aria-expanded')).toBe('true');
-  fireEvent.click(screen.getByText('История запусков'));
-  expect(events.getAttribute('aria-expanded')).toBe('false');
+  const panel = screen.getByRole('tabpanel', { name: 'Журнал событий' });
+  expect(events.getAttribute('aria-controls')).toBe(panel.id);
+  expect(events.getAttribute('aria-selected')).toBe('true');
+  fireEvent.click(runs);
+  expect(events.getAttribute('aria-selected')).toBe('false');
   fireEvent.click(screen.getByLabelText('Свернуть мониторинг'));
-  expect(screen.queryByLabelText('Развернуть мониторинг')).toBeTruthy();
-  fireEvent.click(screen.getByLabelText('Развернуть мониторинг'));
+  expect(screen.queryByRole('tabpanel')).toBeNull();
+  const expand = screen.getByLabelText('Развернуть мониторинг');
+  expect(expand.getAttribute('aria-expanded')).toBe('false');
+  fireEvent.click(expand);
   expect(monitoring.scrollIntoView).toHaveBeenCalledTimes(3);
+  expect(screen.getByRole('tabpanel', { name: 'История запусков' })).toBe(
+    panel,
+  );
+
+  runs.focus();
+  for (const [key, target] of [
+    ['ArrowRight', alerts],
+    ['ArrowLeft', runs],
+    ['Home', alerts],
+    ['End', runs],
+  ]) {
+    fireEvent.keyDown(document.activeElement, { key });
+    expect(document.activeElement).toBe(target);
+    expect(screen.getByRole('tab', { selected: true })).toBe(target);
+    expect(target.tabIndex).toBe(0);
+    expect(events.tabIndex).toBe(-1);
+    expect(panel.getAttribute('aria-labelledby')).toBe(target.id);
+  }
 });

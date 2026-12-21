@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import {
   ChevronDown,
   ChevronUp,
@@ -22,6 +22,14 @@ export function DispatcherMonitoring(panels: Partial<Record<Tab, ReactNode>>) {
   const [open, setOpen] = useState(false);
   const Chevron = open ? ChevronDown : ChevronUp;
   const section = useRef<HTMLElement>(null);
+  const id = useId();
+  const panelId = id + '-panel';
+  const buttons = useRef<(HTMLButtonElement | null)[]>([]);
+
+  function selectTab(key: Tab) {
+    setActive(key);
+    setOpen(true);
+  }
 
   useEffect(() => {
     if (open) {
@@ -32,20 +40,52 @@ export function DispatcherMonitoring(panels: Partial<Record<Tab, ReactNode>>) {
   return (
     <section ref={section} aria-label="Мониторинг" className="shrink-0 bg-card">
       <div className="flex h-10 items-center border-t border-border px-3 sm:px-6">
-        <div className="flex h-full min-w-0 flex-1 items-center gap-8 overflow-x-auto">
-          {tabs.map(({ key, label, icon: Icon }) => (
+        <div
+          role="tablist"
+          aria-label="Разделы мониторинга"
+          className="flex h-full min-w-0 flex-1 items-center gap-8 overflow-x-auto"
+        >
+          {tabs.map(({ key, label, icon: Icon }, index) => (
             <button
               key={key}
               type="button"
-              aria-controls="monitoring-panel"
-              aria-expanded={open && active === key}
+              ref={(node) => {
+                buttons.current[index] = node;
+              }}
+              role="tab"
+              id={id + '-' + key}
+              aria-controls={panelId}
+              aria-selected={active === key}
+              tabIndex={active === key ? 0 : -1}
               className={cn(
                 'relative flex h-full shrink-0 items-center gap-1.5 border-b-2 border-transparent pr-2 text-sm text-neutral-600 hover:text-foreground sm:min-w-[9.375rem] sm:not-last:after:absolute sm:not-last:after:-right-4 sm:not-last:after:h-4 sm:not-last:after:border-r sm:not-last:after:border-border',
                 open && active === key && 'border-foreground text-foreground',
               )}
-              onClick={() => {
-                setActive(key);
-                setOpen(true);
+              onClick={() => selectTab(key)}
+              onKeyDown={(event) => {
+                if (event.altKey || event.ctrlKey || event.metaKey) {
+                  return;
+                }
+                let next: number;
+                switch (event.key) {
+                  case 'ArrowLeft':
+                    next = (index + tabs.length - 1) % tabs.length;
+                    break;
+                  case 'ArrowRight':
+                    next = (index + 1) % tabs.length;
+                    break;
+                  case 'Home':
+                    next = 0;
+                    break;
+                  case 'End':
+                    next = tabs.length - 1;
+                    break;
+                  default:
+                    return;
+                }
+                event.preventDefault();
+                buttons.current[next]?.focus();
+                selectTab(tabs[next].key);
               }}
             >
               <Icon
@@ -62,14 +102,17 @@ export function DispatcherMonitoring(panels: Partial<Record<Tab, ReactNode>>) {
           className="size-8 text-foreground"
           aria-label={open ? 'Свернуть мониторинг' : 'Развернуть мониторинг'}
           aria-expanded={open}
-          aria-controls="monitoring-panel"
+          aria-controls={panelId}
           onClick={() => setOpen(!open)}
         >
           <Chevron />
         </Button>
       </div>
       <div
-        id="monitoring-panel"
+        role="tabpanel"
+        id={panelId}
+        aria-labelledby={id + '-' + active}
+        tabIndex={0}
         hidden={!open}
         className="h-[min(30dvh,13.5rem)] overflow-auto border-t border-border p-4"
       >
