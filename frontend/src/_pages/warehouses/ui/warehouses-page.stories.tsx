@@ -133,6 +133,9 @@ export const HttpEditorLink: Story = {
     await expect(
       await canvas.findByRole('link', { name: 'Открыть' }),
     ).toHaveAttribute('href', `/warehouse-editor?warehouseId=${owner.id}`);
+    await expect(
+      canvas.getByRole('link', { name: 'Диспетчерская' }),
+    ).toHaveAttribute('href', `/dispatcher?warehouseId=${owner.id}`);
   },
 };
 

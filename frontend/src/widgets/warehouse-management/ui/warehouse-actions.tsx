@@ -49,6 +49,19 @@ export function WarehouseActions({
           Открыть <ArrowUpRight aria-hidden="true" />
         </Button>
       )}
+      {canOpenEditor ? (
+        <Button size="sm" asChild>
+          <Link
+            href={`/dispatcher?warehouseId=${encodeURIComponent(warehouse.id)}`}
+          >
+            Диспетчерская
+          </Link>
+        </Button>
+      ) : (
+        <Button size="sm" disabled aria-describedby="warehouse-screen-note">
+          Диспетчерская
+        </Button>
+      )}
       {(warehouse.currentUserRole === 'Owner' || demoOwner) && (
         <>
           <Button

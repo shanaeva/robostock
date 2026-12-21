@@ -174,7 +174,7 @@ export function WarehousesContent({
     >
       {header}
 
-      <main className="mx-auto max-w-5xl space-y-5 px-4 py-7 sm:px-6 sm:py-8">
+      <main className="mx-auto max-w-6xl space-y-5 px-4 py-7 sm:px-6 sm:py-8">
         <div className="flex flex-col items-start justify-between gap-5 sm:flex-row sm:items-center">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">
@@ -264,8 +264,7 @@ export function WarehousesContent({
               id="warehouse-screen-note"
               className="text-xs leading-5 text-muted-foreground"
             >
-              Редактор открывает склады с сервера. Сохранение изменений карты
-              пока не подключено.
+              Редактор и диспетчерская доступны для складов с сервера.
             </p>
           </div>
         </section>

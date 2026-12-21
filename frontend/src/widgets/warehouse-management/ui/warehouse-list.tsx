@@ -34,7 +34,7 @@ export function WarehouseList({
             <th scope="col" className="w-40 px-4 py-3 font-medium">
               Ваша роль
             </th>
-            <th scope="col" className="w-64 px-5 py-3 text-left font-medium">
+            <th scope="col" className="w-96 px-5 py-3 text-left font-medium">
               Действия
             </th>
           </tr>
