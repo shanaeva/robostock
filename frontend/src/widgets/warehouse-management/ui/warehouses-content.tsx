@@ -1,18 +1,16 @@
-import { useRef, useState, type MouseEvent } from 'react';
+import { useRef, useState, type ReactNode, type MouseEvent } from 'react';
 import {
   AlertCircle,
-  Box,
   CheckCircle2,
   Info,
   LoaderCircle,
   Plus,
   RotateCcw,
   Search,
-  User,
   Warehouse as WarehouseIcon,
   X,
 } from 'lucide-react';
-import Link from 'next/link';
+
 import {
   getWarehouseErrorMessage,
   defaultWarehouseListParams,
@@ -21,7 +19,7 @@ import {
   type WarehouseDataSource,
   type WarehouseListParams,
 } from '@/entities/warehouse';
-import { useGetMe } from '@/entities/user';
+
 import { isWarehouseDemoOwner } from '../model/demo-owner';
 import {
   WarehouseActionDialog,
@@ -32,8 +30,13 @@ import { WarehouseList } from './warehouse-list';
 import { WarehouseListControls } from './warehouse-list-controls';
 import { WarehousePagination } from './warehouse-pagination';
 
-export function WarehousesContent({ api }: { api: WarehouseDataSource }) {
-  const { data: meData } = useGetMe();
+export function WarehousesContent({
+  api,
+  header,
+}: {
+  api: WarehouseDataSource;
+  header?: ReactNode;
+}) {
   const [params, setParams] = useState<WarehouseListParams>({
     ...defaultWarehouseListParams,
   });
@@ -169,58 +172,7 @@ export function WarehousesContent({ api }: { api: WarehouseDataSource }) {
       lang="ru"
       className="min-h-screen flex-1 bg-background font-sans text-foreground"
     >
-      <header className="border-b border-border bg-card">
-        <div className="mx-auto flex min-h-14 items-center gap-3 px-4 sm:px-6">
-          <Link
-            href="/warehouses"
-            className="flex items-center gap-2 rounded-control text-primary transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            <span className="flex size-8 items-center justify-center rounded-field bg-primary text-primary-foreground">
-              <Box className="size-5" aria-hidden="true" />
-            </span>
-            <span className="text-xl font-semibold tracking-tight sm:text-2xl">
-              RoboStock
-            </span>
-          </Link>
-          <Link
-            href="/warehouses"
-            className="hidden rounded-sm border-l border-border pl-4 text-xs text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:inline"
-          >
-            Управление складами
-          </Link>
-          <div className="ml-auto flex items-center gap-3">
-            {demoOwner && (
-              <span
-                tabIndex={0}
-                aria-describedby="warehouse-test-mode-note"
-                className="group relative rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-              >
-                Тестовый режим
-                <span
-                  id="warehouse-test-mode-note"
-                  role="tooltip"
-                  className="pointer-events-none absolute right-0 top-full z-20 mt-2 hidden w-52 rounded-md bg-inverse px-3 py-2 text-left text-xs font-normal leading-5 text-inverse-foreground shadow-lg group-hover:block group-focus:block"
-                >
-                  Реальные права пока не подключены
-                </span>
-              </span>
-            )}
-            {meData?.user && (
-              <Button variant="outline" size="sm" asChild>
-                <Link
-                  href="/profile"
-                  aria-label={`Профиль — ${meData.user.name}`}
-                >
-                  <User aria-hidden="true" />
-                  <span className="hidden max-w-32 truncate sm:inline">
-                    {meData.user.name}
-                  </span>
-                </Link>
-              </Button>
-            )}
-          </div>
-        </div>
-      </header>
+      {header}
 
       <main className="mx-auto max-w-5xl space-y-5 px-4 py-7 sm:px-6 sm:py-8">
         <div className="flex flex-col items-start justify-between gap-5 sm:flex-row sm:items-center">

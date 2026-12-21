@@ -7,6 +7,7 @@ import {
   type Warehouse,
   type WarehouseDataSource,
 } from '@/entities/warehouse';
+import { AppHeader } from '@/widgets/app-header';
 import { WarehousesContent } from '@/widgets/warehouse-management';
 import { demoPlayback } from '@stories/demo-playback';
 import {
@@ -82,7 +83,7 @@ const meta = {
     },
   ],
   parameters: authStoryParameters,
-  args: { api },
+  args: { api, header: <AppHeader /> },
   beforeEach: () => {
     mockAuth({ '/auth/me': () => ({ user: { name: demoName } }) });
   },
