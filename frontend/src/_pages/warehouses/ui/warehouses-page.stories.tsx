@@ -179,18 +179,19 @@ export const ListError: Story = {
 };
 
 export const RetryList: Story = {
-  render: function Render() {
+  render: function Render(args) {
     const [list] = useState(() =>
       fn<WarehouseDataSource['list']>()
         .mockImplementationOnce(unavailable)
         .mockResolvedValue(listResult()),
     );
 
-    return <WarehousesContent api={{ ...api, list }} />;
+    return <WarehousesContent {...args} api={{ ...api, list }} />;
   },
   play: async (context) => {
     const { canvas } = context;
     const { userEvent } = demoPlayback(context);
+    await expect(canvas.getByRole('banner')).toBeVisible();
     await userEvent.click(
       await canvas.findByRole('button', { name: 'Повторить' }),
     );
@@ -254,6 +255,7 @@ function actionStory(action: Action, state: State = 'open'): Story {
         success,
       } = labels[action];
       const page = within(canvasElement.ownerDocument.body);
+      await expect(canvas.getByRole('banner')).toBeVisible();
       const opener = await canvas.findByRole('button', {
         name: trigger,
       });
@@ -377,7 +379,7 @@ export const DeletePending = actionStory('delete', 'pending');
 export const DeleteError = actionStory('delete', 'error');
 export const DeleteSuccess: Story = {
   ...actionStory('delete', 'success'),
-  render: function Render() {
+  render: function Render(args) {
     const [deleteApi] = useState<WarehouseDataSource>(() => {
       const list =
         fn<WarehouseDataSource['list']>().mockResolvedValue(listResult());
@@ -393,7 +395,7 @@ export const DeleteSuccess: Story = {
       };
     });
 
-    return <WarehousesContent api={deleteApi} />;
+    return <WarehousesContent {...args} api={deleteApi} />;
   },
 };
 
