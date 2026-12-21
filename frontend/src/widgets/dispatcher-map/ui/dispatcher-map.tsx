@@ -17,6 +17,14 @@ import {
   type View,
 } from '../model/viewport';
 
+// Move the scene opposite to the direction the viewer looks.
+const panOffsets = new Map([
+  ['ArrowLeft', { x: 48, y: 0 }],
+  ['ArrowRight', { x: -48, y: 0 }],
+  ['ArrowUp', { x: 0, y: 48 }],
+  ['ArrowDown', { x: 0, y: -48 }],
+]);
+
 export function DispatcherMap({
   columns,
   rows,
@@ -95,7 +103,19 @@ export function DispatcherMap({
     >
       <div
         ref={surface}
-        className="relative w-full min-h-0 flex-1 touch-none cursor-grab overflow-hidden active:cursor-grabbing"
+        role="group"
+        aria-label="Перемещение карты стрелками"
+        tabIndex={0}
+        className="relative w-full min-h-0 flex-1 touch-none cursor-grab overflow-hidden focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring active:cursor-grabbing"
+        onKeyDown={(event) => {
+          const offset = panOffsets.get(event.key);
+
+          if (!offset || event.altKey || event.ctrlKey || event.metaKey) {
+            return;
+          }
+          event.preventDefault();
+          setManual({ ...view, x: view.x + offset.x, y: view.y + offset.y });
+        }}
         onPointerDown={(event) => {
           if (event.button !== 0 || !event.isPrimary) {
             return;
