@@ -37,6 +37,7 @@ export type ScenePreview = {
 };
 export type HitTest = (clientX: number, clientY: number) => GridCell | null;
 export type SceneProps = GridSize & {
+  transform?: { scale: number; x: number; y: number };
   hitTestRef: RefObject<HitTest | null>;
   objects: ReadonlyMap<string, SceneObject>;
   preview: ScenePreview | null;

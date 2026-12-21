@@ -9,6 +9,7 @@ export function GridCanvas({
   objects,
   preview,
   hitTestRef,
+  transform,
   selectedCell,
 }: SceneProps & { selectedCell?: GridCell }) {
   return (
@@ -23,6 +24,7 @@ export function GridCanvas({
         objects={objects}
         preview={preview}
         hitTestRef={hitTestRef}
+        transform={transform}
         selectedCell={selectedCell}
       />
     </PixiCanvas>
