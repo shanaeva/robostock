@@ -43,8 +43,7 @@ const warehouse = {
   stations: [],
   robots: [],
 };
-function mount() {
-  const client = new QueryClient();
+function mount(client = new QueryClient()) {
   const tree = (warehouseId) =>
     createElement(
       QueryClientProvider,
@@ -56,11 +55,29 @@ function mount() {
 }
 afterEach(() => {
   cleanup();
-  vi.clearAllMocks();
+  getWarehouseDetails.mockReset();
   focusManager.setFocused(undefined);
 });
 
 describe('warehouse editor loading', () => {
+  it('waits for a fresh map when the dispatcher cached an empty warehouse', async () => {
+    const client = new QueryClient();
+    client.setQueryData(['warehouses', 'details', id], warehouse);
+    const response = Promise.withResolvers();
+    getWarehouseDetails.mockReturnValueOnce(response.promise);
+    mount(client);
+
+    expect(screen.queryByText(/Карта 12/)).toBeNull();
+    expect(screen.getByRole('status').textContent).toContain('Загружаем');
+    expect(getWarehouseDetails).toHaveBeenCalledTimes(1);
+
+    response.resolve({
+      ...warehouse,
+      obstacles: [{ id: otherId, x: 1, y: 1, quarterTurns: 0 }],
+    });
+    await screen.findByRole('button', { name: 'Карта 12×8: 1, правки 0' });
+  });
+
   it('loads dimensions and preserves local edits on window focus', async () => {
     getWarehouseDetails.mockResolvedValue(warehouse);
     mount();
