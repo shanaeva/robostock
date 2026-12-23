@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { toast } from 'react-toastify';
+import { toast } from 'sonner';
 import { saveWarehouseMap } from '../api/save-map';
 import type { WarehouseMapChange } from './map-commands';
 import { createMapSaveQueue, type MapSaveState } from './mapSaveQueue';
@@ -19,7 +19,8 @@ export function useMapSaving(warehouseId: string) {
     const queue = createMapSaveQueue({
       send: (changes) => saveWarehouseMap(warehouseId, changes),
       onChange: setState,
-      onError: () => toast.error(MAP_SAVE_ERROR, { autoClose: false }),
+      onError: () =>
+        toast.error(MAP_SAVE_ERROR, { duration: Infinity, closeButton: true }),
     });
     queueRef.current = queue;
     function beforeUnload(event: BeforeUnloadEvent) {

@@ -12,6 +12,7 @@ import { WarehouseObjectsSidebar } from './WarehouseObjectsSidebar';
 import { useScenePlacement } from '../model/useScenePlacement';
 import { ObjectContextMenu } from '@/features/delete-map-object';
 import { Info } from 'lucide-react';
+import { Alert, AlertDescription, AlertTitle } from '@/shared/ui/alert';
 import { useRef } from 'react';
 
 export function WarehouseEditor({
@@ -75,15 +76,13 @@ export function WarehouseEditor({
         />
         {objects.size === 0 && !preview && (
           <div className="pointer-events-none absolute inset-0 grid place-items-center p-6">
-            <div className="flex w-full max-w-md gap-3 rounded-control border border-border bg-card px-4 py-3 text-sm">
-              <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-              <div>
-                <p className="font-medium">Сцена пуста</p>
-                <p className="mt-1 text-muted-foreground">
-                  Перетащите элементы из панели на сцену.
-                </p>
-              </div>
-            </div>
+            <Alert role="status" className="w-full max-w-md">
+              <Info aria-hidden="true" />
+              <AlertTitle>Сцена пуста</AlertTitle>
+              <AlertDescription>
+                Перетащите элементы из панели на сцену.
+              </AlertDescription>
+            </Alert>
           </div>
         )}
         {contextMenu && (

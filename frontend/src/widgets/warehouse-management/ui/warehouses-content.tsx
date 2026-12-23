@@ -1,16 +1,13 @@
 import { useRef, useState, type ReactNode, type MouseEvent } from 'react';
 import {
   AlertCircle,
-  CheckCircle2,
   Info,
-  LoaderCircle,
   Plus,
   RotateCcw,
   Search,
   Warehouse as WarehouseIcon,
-  X,
 } from 'lucide-react';
-
+import { toast } from 'sonner';
 import {
   getWarehouseErrorMessage,
   defaultWarehouseListParams,
@@ -25,7 +22,18 @@ import {
   WarehouseActionDialog,
   type WarehouseAction,
 } from '@/features/manage-warehouse';
+import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
+import { Card } from '@/shared/ui/card';
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from '@/shared/ui/empty';
+import { Spinner } from '@/shared/ui/spinner';
 import { WarehouseList } from './warehouse-list';
 import { WarehouseListControls } from './warehouse-list-controls';
 import { WarehousePagination } from './warehouse-pagination';
@@ -42,7 +50,6 @@ export function WarehousesContent({
   });
   const query = useWarehouses(api, params);
   const [action, setAction] = useState<WarehouseAction | null>(null);
-  const [notice, setNotice] = useState('');
   const actionTrigger = useRef<HTMLButtonElement | null>(null);
   const createButton = useRef<HTMLButtonElement | null>(null);
   const warehouses = query.data?.list ?? [];
@@ -54,7 +61,7 @@ export function WarehousesContent({
     event: MouseEvent<HTMLButtonElement>,
   ) {
     actionTrigger.current = event.currentTarget;
-    setNotice('');
+    toast.dismiss();
     setAction(nextAction);
   }
 
@@ -66,9 +73,27 @@ export function WarehousesContent({
     }));
   }
 
-  function onMutationSuccess(message: string) {
-    setNotice(message);
+  function onMutationSuccess(title: string, description: string) {
+    toast.success(title, {
+      description,
+      closeButton: true,
+      onDismiss: restoreFocusFromToast,
+    });
     setParams((previous) => ({ ...previous, page: 1 }));
+  }
+
+  // onDismiss also fires on programmatic toast.dismiss(); restore focus only
+  // when it is inside the toast or already lost, so the dialog keeps it.
+  function restoreFocusFromToast() {
+    const active = document.activeElement;
+
+    if (
+      !active ||
+      active === document.body ||
+      active.closest('[data-sonner-toaster]')
+    ) {
+      restoreActionFocus();
+    }
   }
 
   function restoreActionFocus() {
@@ -92,67 +117,72 @@ export function WarehousesContent({
           role="status"
           className="flex min-h-64 items-center justify-center gap-3 border-t border-border text-sm text-muted-foreground"
         >
-          <LoaderCircle
-            className="size-5 animate-spin motion-reduce:animate-none"
-            aria-hidden="true"
-          />{' '}
-          Загружаем склады…
+          <Spinner className="size-5" /> Загружаем склады…
         </div>
       );
     }
 
     if (query.isError) {
       return (
-        <div
-          role="alert"
-          className="flex min-h-64 flex-col items-center justify-center gap-4 border-t border-border p-6 text-center"
-        >
-          <AlertCircle className="size-7 text-destructive" aria-hidden="true" />
-          <p className="text-sm text-muted-foreground">
-            {getWarehouseErrorMessage(query.error)}
-          </p>
-          <Button
-            variant="outline"
-            onClick={() => {
-              void query.refetch();
-            }}
-          >
-            <RotateCcw aria-hidden="true" /> Повторить
-          </Button>
-        </div>
+        <Empty role="alert" className="min-h-64 border-t border-border">
+          <EmptyHeader>
+            <EmptyMedia className="text-destructive [&_svg]:size-7">
+              <AlertCircle aria-hidden="true" />
+            </EmptyMedia>
+            <EmptyDescription>
+              {getWarehouseErrorMessage(query.error)}
+            </EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+            <Button
+              variant="outline"
+              onClick={() => {
+                void query.refetch();
+              }}
+            >
+              <RotateCcw aria-hidden="true" /> Повторить
+            </Button>
+          </EmptyContent>
+        </Empty>
       );
     }
 
     if (query.data.total === 0 && !hasFilters) {
       return (
-        <div className="flex min-h-72 flex-col items-center justify-center gap-3 border-t border-border p-6 text-center">
-          <WarehouseIcon
-            className="mb-1 size-8 text-muted-foreground"
-            aria-hidden="true"
-          />
-          <h2 className="font-semibold">У вас пока нет складов</h2>
-          <p className="max-w-xs text-sm leading-6 text-muted-foreground">
-            Создайте первый склад.
-          </p>
-        </div>
+        <Empty className="min-h-72 border-t border-border">
+          <EmptyHeader>
+            <EmptyMedia className="text-muted-foreground [&_svg]:size-8">
+              <WarehouseIcon aria-hidden="true" />
+            </EmptyMedia>
+            <EmptyTitle role="heading" aria-level={2}>
+              У вас пока нет складов
+            </EmptyTitle>
+            <EmptyDescription>Создайте первый склад.</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       );
     }
 
     if (warehouses.length === 0) {
       return (
-        <div className="flex min-h-64 flex-col items-center justify-center gap-3 border-t border-border p-6 text-center">
-          <Search
-            className="mb-1 size-7 text-muted-foreground"
-            aria-hidden="true"
-          />
-          <h2 className="font-semibold">Ничего не найдено</h2>
-          <p className="text-sm text-muted-foreground">
-            Измените условия поиска или вернитесь на первую страницу.
-          </p>
-          <Button variant="outline" onClick={resetFilters}>
-            Сбросить фильтры
-          </Button>
-        </div>
+        <Empty className="min-h-64 border-t border-border">
+          <EmptyHeader>
+            <EmptyMedia className="text-muted-foreground [&_svg]:size-7">
+              <Search aria-hidden="true" />
+            </EmptyMedia>
+            <EmptyTitle role="heading" aria-level={2}>
+              Ничего не найдено
+            </EmptyTitle>
+            <EmptyDescription>
+              Измените условия поиска или вернитесь на первую страницу.
+            </EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+            <Button variant="outline" onClick={resetFilters}>
+              Сбросить фильтры
+            </Button>
+          </EmptyContent>
+        </Empty>
       );
     }
 
@@ -207,40 +237,10 @@ export function WarehousesContent({
           </span>
         )}
 
-        <div
-          role="status"
-          aria-atomic="true"
-          className={notice ? undefined : 'sr-only'}
-        >
-          {notice && (
-            <div className="flex items-start gap-3 rounded-control border border-success-border bg-success-surface px-4 py-3 text-sm text-success">
-              <CheckCircle2
-                className="mt-0.5 size-4 shrink-0"
-                aria-hidden="true"
-              />
-              <p className="min-w-0 flex-1 [overflow-wrap:anywhere]">
-                {notice}
-              </p>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="-my-1 size-7"
-                aria-label="Скрыть уведомление"
-                onClick={() => {
-                  restoreActionFocus();
-                  setNotice('');
-                }}
-              >
-                <X aria-hidden="true" />
-              </Button>
-            </div>
-          )}
-        </div>
-
-        <section
+        <Card
+          role="region"
           aria-label="Список складов"
           aria-busy={query.isFetching}
-          className="rounded-surface border border-border bg-card"
         >
           <WarehouseListControls
             params={params}
@@ -253,9 +253,13 @@ export function WarehousesContent({
 
           <WarehousePagination
             result={query.isError ? undefined : query.data}
+            limit={params.limit}
             isFetching={query.isFetching}
             onPageChange={(page) =>
               setParams((previous) => ({ ...previous, page }))
+            }
+            onLimitChange={(limit) =>
+              setParams((previous) => ({ ...previous, limit, page: 1 }))
             }
           />
 
@@ -267,7 +271,7 @@ export function WarehousesContent({
               Редактор и диспетчерская доступны для складов с сервера.
             </p>
           </div>
-        </section>
+        </Card>
       </main>
 
       {action && (

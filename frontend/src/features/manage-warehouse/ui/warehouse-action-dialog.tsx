@@ -5,6 +5,7 @@ import {
   getWarehouseErrorMessage,
   type WarehouseDataSource,
 } from '@/entities/warehouse';
+import { Alert, AlertDescription } from '@/shared/ui/alert';
 import { Button } from '@/shared/ui/button';
 import {
   Dialog,
@@ -26,7 +27,7 @@ type Props = {
   action: WarehouseAction;
   api: WarehouseDataSource;
   onClose: () => void;
-  onSuccess: (message: string) => void;
+  onSuccess: (title: string, description: string) => void;
   onRestoreFocus: () => void;
 };
 
@@ -52,7 +53,7 @@ export function WarehouseActionDialog({
     }
     try {
       await mutation.mutateAsync({ type: 'delete', id: action.warehouse.id });
-      onSuccess('Склад удалён.');
+      onSuccess('Склад удалён', `«${action.warehouse.name}» удалён из списка.`);
       onClose();
     } catch {
       // The mutation error is rendered below. Keep the confirmation open.
@@ -124,9 +125,10 @@ export function WarehouseActionDialog({
             onSubmit={async (values) => {
               await mutation.mutateAsync({ type: 'create', ...values });
               onSuccess(
+                'Склад создан',
                 api.mode === 'mock'
-                  ? 'Склад создан. Вы — его владелец.'
-                  : 'Склад создан.',
+                  ? `«${values.name}» добавлен в список. Вы — его владелец.`
+                  : `«${values.name}» добавлен в список.`,
               );
               onClose();
             }}
@@ -143,7 +145,10 @@ export function WarehouseActionDialog({
                 id: action.warehouse.id,
                 name,
               });
-              onSuccess('Название склада обновлено.');
+              onSuccess(
+                'Название обновлено',
+                `Склад теперь называется «${name}».`,
+              );
               onClose();
             }}
           />
@@ -159,7 +164,8 @@ export function WarehouseActionDialog({
                 email,
               });
               onSuccess(
-                `Демо-приглашение для ${email} подготовлено. Письмо не отправлялось.`,
+                'Демо-приглашение подготовлено',
+                `Для ${email}. Письмо не отправлялось.`,
               );
               onClose();
             }}
@@ -169,12 +175,11 @@ export function WarehouseActionDialog({
         {action.type === 'delete' && (
           <>
             {mutation.isError && (
-              <p
-                role="alert"
-                className="rounded-field bg-destructive-muted px-3 py-2 text-sm text-destructive"
-              >
-                {getWarehouseErrorMessage(mutation.error)}
-              </p>
+              <Alert variant="destructive">
+                <AlertDescription>
+                  {getWarehouseErrorMessage(mutation.error)}
+                </AlertDescription>
+              </Alert>
             )}
             <DialogFooter>
               <Button

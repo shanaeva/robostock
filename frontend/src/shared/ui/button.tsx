@@ -1,6 +1,5 @@
-// Adapted from shadcn/ui (MIT).
 import * as React from 'react';
-import { Slot } from '@radix-ui/react-slot';
+import { Slot } from 'radix-ui';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/shared/lib/utils';
 
@@ -12,6 +11,7 @@ const buttonVariants = cva(
         default:
           'border border-primary-border bg-primary text-primary-foreground hover:bg-primary-hover',
         outline: 'border border-border bg-card text-foreground hover:bg-muted',
+        link: 'text-primary underline underline-offset-2 hover:text-primary-hover disabled:text-muted-foreground disabled:no-underline',
         ghost: 'text-muted-foreground hover:bg-muted hover:text-foreground',
         danger:
           'text-destructive hover:bg-destructive-muted hover:text-destructive-hover',
@@ -28,23 +28,27 @@ const buttonVariants = cva(
   },
 );
 
-export function Button({
+function Button({
   className,
-  variant,
-  size,
+  variant = 'default',
+  size = 'default',
   asChild = false,
   type = 'button',
   ...props
 }: React.ComponentProps<'button'> &
   VariantProps<typeof buttonVariants> & { asChild?: boolean }) {
-  const Comp = asChild ? Slot : 'button';
+  const Comp = asChild ? Slot.Root : 'button';
 
   return (
     <Comp
       data-slot="button"
+      data-variant={variant}
+      data-size={size}
       type={asChild ? undefined : type}
       className={cn(buttonVariants({ variant, size, className }))}
       {...props}
     />
   );
 }
+
+export { Button, buttonVariants };

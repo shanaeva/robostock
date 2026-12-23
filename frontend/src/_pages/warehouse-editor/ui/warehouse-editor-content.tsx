@@ -1,7 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import { ToastContainer } from 'react-toastify';
 import { useQuery } from '@tanstack/react-query';
 import {
   AlertCircle,
@@ -18,7 +17,17 @@ import {
 import { WarehouseEditor } from '@/widgets/warehouse-editor';
 import { loadLayout } from '../model/loadLayout';
 import { useMapSaving, MAP_SAVE_ERROR } from '@/features/save-warehouse-map';
+import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
+import { Card } from '@/shared/ui/card';
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+} from '@/shared/ui/empty';
+import { Spinner } from '@/shared/ui/spinner';
 import { cn } from '@/shared/lib/utils';
 
 function editorSnapshot(warehouse: WarehouseDetails) {
@@ -92,9 +101,9 @@ function WarehouseEditorSession({ warehouseId }: { warehouseId: string }) {
           </h1>
           {snapshot && (
             <>
-              <span className="rounded-full border border-border px-2 text-xs whitespace-nowrap">
+              <Badge variant="outline">
                 {snapshot.warehouse.width} × {snapshot.warehouse.height} клеток
-              </span>
+              </Badge>
               <p
                 role="status"
                 className={cn(
@@ -118,22 +127,27 @@ function WarehouseEditorSession({ warehouseId }: { warehouseId: string }) {
           )}
         </div>
         {query.isError && (
-          <div className="grid min-h-64 content-center justify-items-center gap-4 rounded-surface border border-border bg-card p-6 text-center">
-            <AlertCircle
-              className="size-6 text-destructive"
-              aria-hidden="true"
-            />
-            <p role="alert" className="text-sm">
-              {getWarehouseErrorMessage(query.error)}
-            </p>
-            <Button
-              variant="outline"
-              disabled={query.isFetching}
-              onClick={() => void query.refetch()}
-            >
-              {query.isFetching ? 'Загрузка…' : 'Повторить загрузку'}
-            </Button>
-          </div>
+          <Card>
+            <Empty className="min-h-64">
+              <EmptyHeader>
+                <EmptyMedia className="text-destructive">
+                  <AlertCircle aria-hidden="true" />
+                </EmptyMedia>
+                <EmptyDescription role="alert" className="text-foreground">
+                  {getWarehouseErrorMessage(query.error)}
+                </EmptyDescription>
+              </EmptyHeader>
+              <EmptyContent>
+                <Button
+                  variant="outline"
+                  disabled={query.isFetching}
+                  onClick={() => void query.refetch()}
+                >
+                  {query.isFetching ? 'Загрузка…' : 'Повторить загрузку'}
+                </Button>
+              </EmptyContent>
+            </Empty>
+          </Card>
         )}
         {snapshot && (
           <WarehouseEditor
@@ -145,19 +159,15 @@ function WarehouseEditorSession({ warehouseId }: { warehouseId: string }) {
           />
         )}
         {!query.isError && !snapshot && (
-          <p
+          <Card
             role="status"
-            className="flex min-h-64 items-center justify-center gap-2 rounded-surface border border-border bg-card p-6 text-sm text-muted-foreground"
+            className="flex min-h-64 flex-row items-center justify-center gap-2 p-6 text-sm text-muted-foreground"
           >
-            <LoaderCircle
-              className="size-5 animate-spin motion-reduce:animate-none"
-              aria-hidden="true"
-            />
+            <Spinner className="size-5" />
             Загружаем карту склада…
-          </p>
+          </Card>
         )}
       </main>
-      <ToastContainer position="bottom-right" />
     </div>
   );
 }

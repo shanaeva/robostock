@@ -8,7 +8,9 @@ import {
   AccountLoadState,
 } from '@/widgets/account-layout';
 import { Button } from '@/shared/ui/button';
-import { Label } from '@/shared/ui/label';
+import { Alert, AlertDescription } from '@/shared/ui/alert';
+import { Card, CardFooter, CardHeader } from '@/shared/ui/card';
+import { Field, FieldError, FieldLabel } from '@/shared/ui/field';
 import { Input } from '@/shared/ui/input';
 import { useForm } from 'react-hook-form';
 import { useQueryClient } from '@tanstack/react-query';
@@ -31,20 +33,16 @@ function SettingsField({
   const errorId = error ? id + '-error' : undefined;
 
   return (
-    <div className="grid min-w-0 gap-2">
-      <Label htmlFor={id}>{label}</Label>
+    <Field className="min-w-0">
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <Input
         {...props}
         id={id}
         aria-invalid={error ? true : undefined}
         aria-describedby={errorId}
       />
-      {error && (
-        <p id={errorId} className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
-    </div>
+      <FieldError id={errorId}>{error}</FieldError>
+    </Field>
   );
 }
 
@@ -66,11 +64,12 @@ function UpdateNameForm({ currentName }: { currentName: string }) {
   }
 
   return (
-    <section
+    <Card
+      role="region"
       aria-labelledby="settings-name"
-      className="overflow-hidden rounded-surface border border-border bg-card"
+      className="overflow-hidden"
     >
-      <div className="flex items-start gap-3 border-b border-border p-5 sm:px-6">
+      <CardHeader className="flex items-start gap-3 border-b border-border">
         <span className="grid size-9 shrink-0 place-items-center rounded-control bg-primary/10 text-primary">
           <IdCard className="size-4" aria-hidden="true" />
         </span>
@@ -85,7 +84,7 @@ function UpdateNameForm({ currentName }: { currentName: string }) {
             Отображается в интерфейсе и приглашениях
           </p>
         </div>
-      </div>
+      </CardHeader>
       <form onSubmit={handleSubmit(onSubmit)}>
         <div className="grid gap-4 p-5 sm:px-6">
           <SettingsField
@@ -101,7 +100,7 @@ function UpdateNameForm({ currentName }: { currentName: string }) {
             {isSuccess ? 'Имя обновлено.' : undefined}
           </AccountFeedback>
         </div>
-        <div className="flex justify-end border-t border-border bg-muted/60 px-5 py-3 sm:px-6">
+        <CardFooter className="justify-end border-t border-border bg-muted/60 py-3">
           <Button
             type="submit"
             disabled={isPending}
@@ -109,9 +108,9 @@ function UpdateNameForm({ currentName }: { currentName: string }) {
           >
             {isPending ? 'Сохраняем…' : 'Сохранить имя'}
           </Button>
-        </div>
+        </CardFooter>
       </form>
-    </section>
+    </Card>
   );
 }
 
@@ -196,11 +195,12 @@ function UpdateEmailForm({
   }
 
   return (
-    <section
+    <Card
+      role="region"
       aria-labelledby="settings-email"
-      className="overflow-hidden rounded-surface border border-border bg-card"
+      className="overflow-hidden"
     >
-      <div className="flex items-start gap-3 border-b border-border p-5 sm:px-6">
+      <CardHeader className="flex items-start gap-3 border-b border-border">
         <span className="grid size-9 shrink-0 place-items-center rounded-control bg-primary/10 text-primary">
           <Mail className="size-4" aria-hidden="true" />
         </span>
@@ -217,7 +217,7 @@ function UpdateEmailForm({
               : 'После смены потребуется подтверждение текущего пароля'}
           </p>
         </div>
-      </div>
+      </CardHeader>
       {confirmed && (
         <div className="grid gap-4 p-5 sm:px-6">
           <AccountFeedback kind="success">{`Email изменён на ${targetEmail}.`}</AccountFeedback>
@@ -226,11 +226,13 @@ function UpdateEmailForm({
       {!confirmed && showConfirmForm && emailEnabled && (
         <form onSubmit={handleCode(onConfirmCode)}>
           <div className="grid gap-4 p-5 sm:px-6">
-            <p className="rounded-field border border-info-border bg-info-surface px-3 py-2 text-sm text-info [overflow-wrap:anywhere]">
-              Код отправлен на{' '}
-              <strong className="font-semibold">{targetEmail}</strong>. Введите
-              его для подтверждения.
-            </p>
+            <Alert variant="info" role="status">
+              <AlertDescription>
+                Код отправлен на{' '}
+                <strong className="font-semibold">{targetEmail}</strong>.
+                Введите его для подтверждения.
+              </AlertDescription>
+            </Alert>
             <SettingsField
               label="Код из письма"
               error={codeErrors.code?.message}
@@ -243,7 +245,7 @@ function UpdateEmailForm({
             />
             <AccountFeedback>{getErrorMessage(confirmError)}</AccountFeedback>
           </div>
-          <div className="flex flex-col gap-2 border-t border-border bg-muted/60 px-5 py-3 sm:flex-row sm:justify-between sm:px-6">
+          <CardFooter className="flex-col items-stretch gap-2 sm:flex-row sm:justify-between border-t border-border bg-muted/60 py-3">
             <Button
               type="button"
               disabled={isPending || resendCooldown > 0}
@@ -265,16 +267,18 @@ function UpdateEmailForm({
             >
               {confirming ? 'Проверяем…' : 'Подтвердить'}
             </Button>
-          </div>
+          </CardFooter>
         </form>
       )}
       {!confirmed && showConfirmForm && !emailEnabled && (
         <form onSubmit={handlePassword(onConfirmPassword)}>
           <div className="grid gap-4 p-5 sm:px-6">
-            <p className="rounded-field border border-info-border bg-info-surface px-3 py-2 text-sm text-info [overflow-wrap:anywhere]">
-              Введите пароль для подтверждения смены email на{' '}
-              <strong className="font-semibold">{targetEmail}</strong>.
-            </p>
+            <Alert variant="info" role="status">
+              <AlertDescription>
+                Введите пароль для подтверждения смены email на{' '}
+                <strong className="font-semibold">{targetEmail}</strong>.
+              </AlertDescription>
+            </Alert>
             <SettingsField
               label="Пароль"
               error={passwordErrors.password?.message}
@@ -287,7 +291,7 @@ function UpdateEmailForm({
             />
             <AccountFeedback>{getErrorMessage(confirmError)}</AccountFeedback>
           </div>
-          <div className="flex justify-end border-t border-border bg-muted/60 px-5 py-3 sm:px-6">
+          <CardFooter className="justify-end border-t border-border bg-muted/60 py-3">
             <Button
               type="submit"
               disabled={confirming}
@@ -295,7 +299,7 @@ function UpdateEmailForm({
             >
               {confirming ? 'Проверяем…' : 'Подтвердить'}
             </Button>
-          </div>
+          </CardFooter>
         </form>
       )}
       {!confirmed && !showConfirmForm && (
@@ -312,7 +316,7 @@ function UpdateEmailForm({
             />
             <AccountFeedback>{getErrorMessage(error)}</AccountFeedback>
           </div>
-          <div className="flex justify-end border-t border-border bg-muted/60 px-5 py-3 sm:px-6">
+          <CardFooter className="justify-end border-t border-border bg-muted/60 py-3">
             <Button
               type="submit"
               disabled={isPending}
@@ -320,10 +324,10 @@ function UpdateEmailForm({
             >
               {isPending ? 'Сохраняем…' : 'Сменить email'}
             </Button>
-          </div>
+          </CardFooter>
         </form>
       )}
-    </section>
+    </Card>
   );
 }
 
@@ -348,11 +352,12 @@ function UpdatePasswordForm() {
   }
 
   return (
-    <section
+    <Card
+      role="region"
       aria-labelledby="settings-password"
-      className="overflow-hidden rounded-surface border border-border bg-card"
+      className="overflow-hidden"
     >
-      <div className="flex items-start gap-3 border-b border-border p-5 sm:px-6">
+      <CardHeader className="flex items-start gap-3 border-b border-border">
         <span className="grid size-9 shrink-0 place-items-center rounded-control bg-primary/10 text-primary">
           <LockKeyhole className="size-4" aria-hidden="true" />
         </span>
@@ -365,7 +370,7 @@ function UpdatePasswordForm() {
             Используйте надёжный пароль длиной от 8 символов
           </p>
         </div>
-      </div>
+      </CardHeader>
       <form onSubmit={handleSubmit(onSubmit)}>
         <div className="grid gap-4 p-5 sm:px-6">
           <SettingsField
@@ -411,7 +416,7 @@ function UpdatePasswordForm() {
             {isSuccess ? 'Пароль изменён.' : undefined}
           </AccountFeedback>
         </div>
-        <div className="flex justify-end border-t border-border bg-muted/60 px-5 py-3 sm:px-6">
+        <CardFooter className="justify-end border-t border-border bg-muted/60 py-3">
           <Button
             type="submit"
             disabled={isPending}
@@ -419,9 +424,9 @@ function UpdatePasswordForm() {
           >
             {isPending ? 'Сохраняем…' : 'Изменить пароль'}
           </Button>
-        </div>
+        </CardFooter>
       </form>
-    </section>
+    </Card>
   );
 }
 
