@@ -2,7 +2,7 @@
 import { StrictMode, createElement } from 'react';
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { toast } from 'react-toastify';
+import { toast } from 'sonner';
 import { apiFetch } from '@/shared/api';
 import { useMapSaving } from '@/features/save-warehouse-map';
 import { useScenePlacement } from './useScenePlacement';
@@ -11,7 +11,7 @@ vi.mock('@/shared/api', async (original) => ({
   ...(await original()),
   apiFetch: vi.fn(),
 }));
-vi.mock('react-toastify', () => ({ toast: { error: vi.fn() } }));
+vi.mock('sonner', () => ({ toast: { error: vi.fn() } }));
 const pointer = vi.hoisted(() => ({ current: null }));
 vi.mock('./useScenePointer', () => ({
   useScenePointer: (options) => {

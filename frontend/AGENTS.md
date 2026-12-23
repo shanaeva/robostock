@@ -17,11 +17,11 @@ ESLint, язык текстов) здесь не повторяются. Под�
 
 Next.js 16 (App Router, Turbopack), React 19, TypeScript, TanStack Query 5,
 React Hook Form + `@hookform/resolvers` + Zod 4, Tailwind CSS 4 (`@tailwindcss/turbopack`),
-Radix (`react-dialog`, `react-slot`), `class-variance-authority`, `clsx`,
+shadcn/ui (`components.json`, Radix через пакет `radix-ui`), `class-variance-authority`, `clsx`,
 `tailwind-merge`, `lucide-react`, MSW 2, Vitest 5, Steiger.
 
 **Не установлены, не используй как существующие:** Zustand (клиентского стора
-нет), shadcn/ui CLI (`components.json` отсутствует; подключение запланировано позже), Axios, Redux, Cypress.
+нет), Axios, Redux, Cypress.
 Playwright установлен для браузерных тестов Storybook.
 Нужен новый инструмент — сначала согласуй с пользователем.
 
@@ -108,12 +108,15 @@ pnpm format:check
 
 - Tailwind CSS 4: утилитарные классы, глобальные стили и токены — в
   `app/styles/globals.css`. Классы собирай через `cn()` из `@/shared/lib`.
-- Примитивы в `shared/ui` (`button`, `input`, `dialog`) — адаптация shadcn/ui на
-  Radix + `cva`. Импортируй примитивы из их модулей, например `@/shared/ui/button`.
-  shadcn/ui будет
-  добавлен позже: до этого CLI не запускай и `components.json` не создавай.
-  Нужен новый примитив — добавь по тому же образцу вручную; после подключения
-  shadcn используй его CLI и обнови этот раздел.
+- Примитивы в `shared/ui` — shadcn/ui (стиль `new-york`, база Radix, `components.json`).
+  Новые добавляй через CLI: `pnpm dlx shadcn@latest add <component>`; сначала
+  `--dry-run` и `--diff`. Уже установленные компоненты не перезаписывай через
+  `--overwrite`: в них правки под токены проекта (`rounded-control`, `bg-card`,
+  `border-primary-border`, вариант `danger`) — переноси изменения upstream вручную.
+  После `add` проверь импорт `cn` (должен быть `@/shared/lib/utils`) и замени
+  дефолтные цвета и радиусы на токены из `globals.css`. Импортируй примитивы из их
+  модулей, например `@/shared/ui/button`. Макеты Penpot строятся на тех же
+  компонентах shadcn — сверяй состав и варианты с ними.
 - Иконки — `lucide-react`. Экраны аутентификации используют семантические токены
   из `app/styles/globals.css`, например `bg-background`, `bg-card`, `bg-primary`
   и `text-destructive`.

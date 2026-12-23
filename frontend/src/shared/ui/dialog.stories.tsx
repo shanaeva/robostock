@@ -1,5 +1,4 @@
 import { demoPlayback } from '@stories/demo-playback';
-import { Trigger } from '@radix-ui/react-dialog';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, waitFor, within } from 'storybook/test';
 import { Button } from './button';
@@ -11,6 +10,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogTrigger,
 } from './dialog';
 
 const meta = {
@@ -28,9 +28,9 @@ function DialogExample({
 }: React.ComponentProps<typeof DialogContent> & { defaultOpen?: boolean }) {
   return (
     <Dialog defaultOpen={defaultOpen}>
-      <Trigger asChild>
+      <DialogTrigger asChild>
         <Button>Удалить склад</Button>
-      </Trigger>
+      </DialogTrigger>
       <DialogContent {...args}>
         <DialogHeader>
           <DialogTitle>Удалить склад?</DialogTitle>

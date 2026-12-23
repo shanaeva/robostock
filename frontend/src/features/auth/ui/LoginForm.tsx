@@ -2,11 +2,16 @@
 
 import Link from 'next/link';
 import { useEffect } from 'react';
-import { useForm, useWatch } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
+import { Checkbox } from '@/shared/ui/checkbox';
+import { Field, FieldLabel } from '@/shared/ui/field';
+import { Button } from '@/shared/ui/button';
+import { Input } from '@/shared/ui/input';
+
 import { getErrorMessage, useLogin } from '../model';
 import {
-  authButton,
-  authInput,
+  AuthField,
+  AuthFormError,
   authLink,
   emailPattern,
   PasswordInput,
@@ -60,19 +65,14 @@ export function LoginForm({
         </p>
       </div>
 
-      {errorMessage && (
-        <p role="alert" className="text-sm text-destructive">
-          {errorMessage}
-        </p>
-      )}
+      <AuthFormError>{errorMessage}</AuthFormError>
 
-      <label className="flex flex-col gap-2 text-sm leading-none font-medium">
-        Email
-        <input
+      <AuthField id="email" label="Email" error={errors.email?.message}>
+        <Input
+          id="email"
           type="email"
           autoComplete="email"
           placeholder="name@example.com"
-          className={authInput}
           aria-invalid={Boolean(errors.email)}
           aria-describedby={errors.email ? 'email-error' : undefined}
           {...register('email', {
@@ -80,50 +80,47 @@ export function LoginForm({
             pattern: emailPattern,
           })}
         />
-        {errors.email && (
-          <span
-            id="email-error"
-            role="alert"
-            className="text-sm text-destructive"
-          >
-            {errors.email.message}
-          </span>
-        )}
-      </label>
+      </AuthField>
 
-      <div className="flex flex-col gap-2 text-sm leading-none font-medium">
-        <label htmlFor="login-password">Пароль</label>
+      <AuthField
+        id="login-password"
+        label="Пароль"
+        error={errors.password?.message}
+      >
         <PasswordInput
           id="login-password"
           autoComplete="current-password"
           placeholder="••••••••"
           aria-invalid={Boolean(errors.password)}
-          aria-describedby={errors.password ? 'password-error' : undefined}
+          aria-describedby={
+            errors.password ? 'login-password-error' : undefined
+          }
           {...register('password', { required: 'Введите пароль' })}
         />
-        {errors.password && (
-          <span
-            id="password-error"
-            role="alert"
-            className="text-sm text-destructive"
-          >
-            {errors.password.message}
-          </span>
-        )}
-      </div>
+      </AuthField>
 
-      <label className="flex items-center gap-2 text-sm leading-none font-medium">
-        <input
-          type="checkbox"
-          className="size-4 accent-primary"
-          {...register('rememberMe')}
+      <Field orientation="horizontal">
+        <Controller
+          control={control}
+          name="rememberMe"
+          render={({ field }) => (
+            <Checkbox
+              id="remember-me"
+              checked={field.value}
+              onCheckedChange={(checked) => field.onChange(checked === true)}
+              onBlur={field.onBlur}
+              ref={field.ref}
+            />
+          )}
         />
-        Запомнить меня
-      </label>
+        <FieldLabel htmlFor="remember-me" className="font-medium">
+          Запомнить меня
+        </FieldLabel>
+      </Field>
 
-      <button type="submit" disabled={isPending} className={authButton}>
+      <Button type="submit" disabled={isPending} className="w-full">
         {isPending ? 'Входим…' : 'Войти'}
-      </button>
+      </Button>
 
       <p className="text-center text-sm leading-none font-medium text-muted-foreground">
         <Link

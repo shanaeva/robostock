@@ -4,10 +4,12 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { useResetPassword } from '../api';
+import { Button } from '@/shared/ui/button';
+import { Input } from '@/shared/ui/input';
 import { getErrorMessage } from '../model';
 import {
-  authButton,
-  authInput,
+  AuthField,
+  AuthFormError,
   authLink,
   AuthSuccessIcon,
   PasswordInput,
@@ -40,15 +42,14 @@ export function ResetPasswordForm({ email }: { email: string }) {
         <p className="text-sm leading-5 text-muted-foreground">
           Все сессии завершены. Войдите с новым паролем.
         </p>
-        <button
-          type="button"
+        <Button
           onClick={() =>
             router.push(`/auth/login?email=${encodeURIComponent(email)}`)
           }
-          className={authButton}
+          className="w-full"
         >
           Войти
-        </button>
+        </Button>
       </div>
     );
   }
@@ -67,21 +68,16 @@ export function ResetPasswordForm({ email }: { email: string }) {
         </p>
       </div>
 
-      {errorMessage && (
-        <p role="alert" className="text-sm text-destructive">
-          {errorMessage}
-        </p>
-      )}
+      <AuthFormError>{errorMessage}</AuthFormError>
 
-      <label className="flex flex-col gap-2 text-sm leading-none font-medium">
-        Код из письма
-        <input
+      <AuthField id="code" label="Код из письма" error={errors.code?.message}>
+        <Input
+          id="code"
           type="text"
           inputMode="numeric"
           placeholder="000000"
           autoComplete="one-time-code"
           autoFocus
-          className={authInput}
           aria-invalid={Boolean(errors.code)}
           aria-describedby={errors.code ? 'code-error' : undefined}
           {...register('code', {
@@ -89,26 +85,20 @@ export function ResetPasswordForm({ email }: { email: string }) {
             pattern: { value: /^\d{6}$/, message: 'Введите шестизначный код' },
           })}
         />
-        {errors.code && (
-          <span
-            id="code-error"
-            role="alert"
-            className="text-xs text-destructive"
-          >
-            {errors.code.message}
-          </span>
-        )}
-      </label>
+      </AuthField>
 
-      <div className="flex flex-col gap-2 text-sm leading-none font-medium">
-        <label htmlFor="resetpassword-newPassword">Новый пароль</label>
+      <AuthField
+        id="resetpassword-newPassword"
+        label="Новый пароль"
+        error={errors.newPassword?.message}
+      >
         <PasswordInput
           id="resetpassword-newPassword"
           autoComplete="new-password"
           placeholder="Не менее 8 символов"
           aria-invalid={Boolean(errors.newPassword)}
           aria-describedby={
-            errors.newPassword ? 'newPassword-error' : undefined
+            errors.newPassword ? 'resetpassword-newPassword-error' : undefined
           }
           {...register('newPassword', {
             required: 'Введите пароль',
@@ -116,26 +106,22 @@ export function ResetPasswordForm({ email }: { email: string }) {
             maxLength: { value: 128, message: 'Пароль от 8 до 128 символов' },
           })}
         />
-        {errors.newPassword && (
-          <span
-            id="newPassword-error"
-            role="alert"
-            className="text-xs text-destructive"
-          >
-            {errors.newPassword.message}
-          </span>
-        )}
-      </div>
+      </AuthField>
 
-      <div className="flex flex-col gap-2 text-sm leading-none font-medium">
-        <label htmlFor="resetpassword-confirmPassword">Повторите пароль</label>
+      <AuthField
+        id="resetpassword-confirmPassword"
+        label="Повторите пароль"
+        error={errors.confirmPassword?.message}
+      >
         <PasswordInput
           id="resetpassword-confirmPassword"
           autoComplete="new-password"
           placeholder="Не менее 8 символов"
           aria-invalid={Boolean(errors.confirmPassword)}
           aria-describedby={
-            errors.confirmPassword ? 'confirmPassword-error' : undefined
+            errors.confirmPassword
+              ? 'resetpassword-confirmPassword-error'
+              : undefined
           }
           {...register('confirmPassword', {
             required: 'Повторите пароль',
@@ -143,20 +129,11 @@ export function ResetPasswordForm({ email }: { email: string }) {
               v === getValues('newPassword') || 'Пароли не совпадают',
           })}
         />
-        {errors.confirmPassword && (
-          <span
-            id="confirmPassword-error"
-            role="alert"
-            className="text-xs text-destructive"
-          >
-            {errors.confirmPassword.message}
-          </span>
-        )}
-      </div>
+      </AuthField>
 
-      <button type="submit" disabled={isPending} className={authButton}>
+      <Button type="submit" disabled={isPending} className="w-full">
         {isPending ? 'Сохраняем…' : 'Сменить пароль'}
-      </button>
+      </Button>
 
       <p className="text-center text-sm leading-none font-medium text-muted-foreground">
         <Link

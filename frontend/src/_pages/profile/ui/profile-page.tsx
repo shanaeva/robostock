@@ -3,7 +3,6 @@
 import {
   CircleCheck,
   CircleAlert,
-  LoaderCircle,
   LogOut,
   Mail,
   Pencil,
@@ -18,8 +17,10 @@ import {
   AccountLayout,
   AccountLoadState,
 } from '@/widgets/account-layout';
+import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
-import { cn } from '@/shared/lib/utils';
+import { Card } from '@/shared/ui/card';
+import { Spinner } from '@/shared/ui/spinner';
 
 export function ProfilePage() {
   const { data, isLoading, isError } = useGetMe();
@@ -42,9 +43,10 @@ export function ProfilePage() {
       />
       {user && (
         <>
-          <section
+          <Card
+            role="region"
             aria-labelledby="profile-details"
-            className="overflow-hidden rounded-surface border border-border bg-card"
+            className="overflow-hidden"
           >
             <div className="flex flex-col gap-4 bg-primary/5 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
               <div className="flex min-w-0 items-center gap-3.5">
@@ -78,21 +80,14 @@ export function ProfilePage() {
                 </dt>
                 <dd className="flex flex-wrap items-center justify-between gap-2 [overflow-wrap:anywhere]">
                   <span className="min-w-0 font-medium">{user.email}</span>
-                  <span
-                    className={cn(
-                      'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium',
-                      user.emailVerified
-                        ? 'bg-success-surface text-success'
-                        : 'bg-warning-surface text-warning',
-                    )}
-                  >
+                  <Badge variant={user.emailVerified ? 'success' : 'warning'}>
                     {user.emailVerified ? (
-                      <CircleCheck className="size-3.5" aria-hidden="true" />
+                      <CircleCheck aria-hidden="true" />
                     ) : (
-                      <CircleAlert className="size-3.5" aria-hidden="true" />
+                      <CircleAlert aria-hidden="true" />
                     )}
                     {user.emailVerified ? 'Подтверждена' : 'Не подтверждена'}
-                  </span>
+                  </Badge>
                   {user.pendingEmail && (
                     <p className="w-full text-muted-foreground">
                       Ожидает подтверждения{' '}
@@ -113,10 +108,11 @@ export function ProfilePage() {
                 </dd>
               </div>
             </dl>
-          </section>
-          <section
+          </Card>
+          <Card
+            role="region"
             aria-labelledby="profile-session"
-            className="grid gap-4 rounded-surface border border-border bg-card p-5 sm:p-6"
+            className="grid gap-4 p-5 sm:p-6"
           >
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
@@ -133,19 +129,12 @@ export function ProfilePage() {
                 onClick={() => logout()}
                 disabled={isLoggingOut}
               >
-                {isLoggingOut ? (
-                  <LoaderCircle
-                    className="animate-spin motion-reduce:animate-none"
-                    aria-hidden="true"
-                  />
-                ) : (
-                  <LogOut aria-hidden="true" />
-                )}
+                {isLoggingOut ? <Spinner /> : <LogOut aria-hidden="true" />}
                 {isLoggingOut ? 'Выходим…' : 'Выйти'}
               </Button>
             </div>
             <AccountFeedback>{getErrorMessage(logoutError)}</AccountFeedback>
-          </section>
+          </Card>
         </>
       )}
     </AccountLayout>

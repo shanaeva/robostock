@@ -2,6 +2,12 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from '@/shared/ui/field';
 import { DialogFooter } from '@/shared/ui/dialog';
 import {
   getWarehouseErrorMessage,
@@ -42,10 +48,8 @@ export function WarehouseCreateForm({ onSubmit, onCancel }: Props) {
 
   return (
     <form onSubmit={submit} noValidate className="space-y-5">
-      <div className="space-y-2">
-        <label htmlFor="warehouse-name" className="text-sm font-medium">
-          Название склада
-        </label>
+      <Field>
+        <FieldLabel htmlFor="warehouse-name">Название склада</FieldLabel>
         <Input
           id="warehouse-name"
           autoComplete="off"
@@ -55,25 +59,16 @@ export function WarehouseCreateForm({ onSubmit, onCancel }: Props) {
           readOnly={isSubmitting}
           {...register('name')}
         />
-        {errors.name && (
-          <p
-            id="warehouse-name-error"
-            role="alert"
-            className="text-sm text-destructive"
-          >
-            {errors.name.message}
-          </p>
-        )}
-      </div>
+        <FieldError id="warehouse-name-error">
+          {errors.name?.message}
+        </FieldError>
+      </Field>
       <div className="grid grid-cols-2 gap-4">
         {dimensionFields.map((field) => (
-          <div key={field.name} className="min-w-0 space-y-2">
-            <label
-              htmlFor={`warehouse-${field.name}`}
-              className="text-sm font-medium"
-            >
+          <Field key={field.name} className="min-w-0">
+            <FieldLabel htmlFor={`warehouse-${field.name}`}>
               {field.label}
-            </label>
+            </FieldLabel>
             <Input
               id={`warehouse-${field.name}`}
               type="number"
@@ -90,29 +85,16 @@ export function WarehouseCreateForm({ onSubmit, onCancel }: Props) {
               readOnly={isSubmitting}
               {...register(field.name, { valueAsNumber: true })}
             />
-            <p
-              id={`warehouse-${field.name}-hint`}
-              className="text-xs text-muted-foreground"
-            >
+            <FieldDescription id={`warehouse-${field.name}-hint`}>
               От {WAREHOUSE_DIMENSION_MIN} до {WAREHOUSE_DIMENSION_MAX}
-            </p>
-            {errors[field.name] && (
-              <p
-                id={`warehouse-${field.name}-error`}
-                role="alert"
-                className="text-sm text-destructive"
-              >
-                {errors[field.name]?.message}
-              </p>
-            )}
-          </div>
+            </FieldDescription>
+            <FieldError id={`warehouse-${field.name}-error`}>
+              {errors[field.name]?.message}
+            </FieldError>
+          </Field>
         ))}
       </div>
-      {errors.root && (
-        <p role="alert" className="text-sm text-destructive">
-          {errors.root.message}
-        </p>
-      )}
+      <FieldError>{errors.root?.message}</FieldError>
       <DialogFooter>
         <Button variant="outline" disabled={isSubmitting} onClick={onCancel}>
           Отмена

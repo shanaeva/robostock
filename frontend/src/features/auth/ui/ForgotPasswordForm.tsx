@@ -3,9 +3,17 @@
 import { CircleCheck } from 'lucide-react';
 import Link from 'next/link';
 import { useForm } from 'react-hook-form';
+import { Alert, AlertDescription } from '@/shared/ui/alert';
 import { useForgotPassword } from '../api';
+import { Button } from '@/shared/ui/button';
+import { Input } from '@/shared/ui/input';
 import { getErrorMessage } from '../model';
-import { authButton, authInput, authLink, emailPattern } from './auth-controls';
+import {
+  AuthField,
+  AuthFormError,
+  authLink,
+  emailPattern,
+} from './auth-controls';
 
 type FormValues = {
   email: string;
@@ -36,30 +44,27 @@ export function ForgotPasswordForm({
     return (
       <div className="flex flex-col gap-4">
         <ForgotPasswordHeading />
-        <div
-          className="flex items-start gap-2 rounded-field border border-success-border bg-success-surface p-[11px] text-sm leading-none font-medium text-success"
-          role="status"
-        >
-          <CircleCheck className="size-6 shrink-0" aria-hidden="true" />
-          <p>
+        <Alert variant="success" role="status">
+          <CircleCheck aria-hidden="true" />
+          <AlertDescription>
             Если аккаунт с такой почтой существует, мы отправили на неё код.
-          </p>
-        </div>
-        <label className="flex flex-col gap-2 text-sm leading-none font-medium">
-          Email
-          <input
+          </AlertDescription>
+        </Alert>
+        <AuthField id="email-sent" label="Email">
+          <Input
+            id="email-sent"
             type="email"
             value={variables.email}
             readOnly
-            className={authInput}
           />
-        </label>
-        <Link
-          href={`/auth/reset-password?email=${encodeURIComponent(variables.email)}`}
-          className={authButton}
-        >
-          Ввести код
-        </Link>
+        </AuthField>
+        <Button asChild className="w-full">
+          <Link
+            href={`/auth/reset-password?email=${encodeURIComponent(variables.email)}`}
+          >
+            Ввести код
+          </Link>
+        </Button>
         <BackToLogin />
       </div>
     );
@@ -73,20 +78,15 @@ export function ForgotPasswordForm({
     >
       <ForgotPasswordHeading />
 
-      {errorMessage && (
-        <p role="alert" className="text-sm text-destructive">
-          {errorMessage}
-        </p>
-      )}
+      <AuthFormError>{errorMessage}</AuthFormError>
 
-      <label className="flex flex-col gap-2 text-sm leading-none font-medium">
-        Email
-        <input
+      <AuthField id="email" label="Email" error={errors.email?.message}>
+        <Input
+          id="email"
           type="email"
           autoComplete="email"
           placeholder="name@example.com"
           autoFocus
-          className={authInput}
           aria-invalid={Boolean(errors.email)}
           aria-describedby={errors.email ? 'email-error' : undefined}
           {...register('email', {
@@ -94,20 +94,11 @@ export function ForgotPasswordForm({
             pattern: emailPattern,
           })}
         />
-        {errors.email && (
-          <span
-            id="email-error"
-            role="alert"
-            className="text-xs text-destructive"
-          >
-            {errors.email.message}
-          </span>
-        )}
-      </label>
+      </AuthField>
 
-      <button type="submit" disabled={isPending} className={authButton}>
+      <Button type="submit" disabled={isPending} className="w-full">
         {isPending ? 'Отправляем…' : 'Отправить код'}
-      </button>
+      </Button>
 
       <BackToLogin />
     </form>
