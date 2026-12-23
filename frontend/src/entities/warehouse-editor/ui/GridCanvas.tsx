@@ -1,5 +1,5 @@
 import { CANVAS_BACKGROUND } from './constants';
-import type { SceneProps } from '../model/types';
+import type { GridCell, SceneProps } from '../model/types';
 import { GridScene } from './GridScene';
 import { PixiCanvas } from './PixiCanvas';
 
@@ -9,7 +9,8 @@ export function GridCanvas({
   objects,
   preview,
   hitTestRef,
-}: SceneProps) {
+  selectedCell,
+}: SceneProps & { selectedCell?: GridCell }) {
   return (
     <PixiCanvas
       className="absolute inset-0 block"
@@ -22,6 +23,7 @@ export function GridCanvas({
         objects={objects}
         preview={preview}
         hitTestRef={hitTestRef}
+        selectedCell={selectedCell}
       />
     </PixiCanvas>
   );

@@ -33,11 +33,12 @@ parameters are not simulated; request validation is the backend's responsibility
 There is no mutable mock store, local role assignment, role filter, invitation
 simulation or URL-based demo scenario. Reloading returns the same fixture.
 
-**http** uses NEXT_PUBLIC_API_BASE_URL without falling back to mocks. Test complete
-CRUD, search, sorting and pagination with a suitable backend. Real sessions,
-warehouse roles and HTTP invitations remain pending frontend integrations.
-Unknown roles do not grant owner permissions. The existing temporary Owner flag
-does not change DTOs or server permissions and is ignored in production.
+**http** uses `NEXT_PUBLIC_API_BASE_URL` and the signed-in user's cookie session.
+The backend scopes warehouse requests to the owner. The list response contains no
+warehouse role, and the HTTP adapter has no invitation endpoint. The temporary
+Owner flag exposes rename and delete controls in development without changing
+server permissions. **Open** links to `/warehouse-editor?warehouseId=<UUID>`;
+the button is disabled in mock mode.
 
 MSW only starts in development + mock. Production mock mode displays a configuration
 error; the default remains mock, so explicitly set http and the API URL **before
@@ -54,7 +55,7 @@ after each test. Static mocks do not confirm real backend integration or E2E flo
 From the repository root:
 
 ```sh
-pnpm --filter @starter/backend exec vitest run --root ../frontend
+pnpm --filter frontend test
 pnpm format:check
 pnpm --filter frontend lint
 pnpm --filter frontend fsd:check

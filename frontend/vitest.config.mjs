@@ -7,8 +7,12 @@ export default defineConfig({
   test: {
     coverage: {
       provider: 'v8',
-      include: ['src/shared/ui/**/*.tsx'],
-      exclude: ['**/*.stories.tsx'],
+      include: [
+        'src/shared/ui/**/*.tsx',
+        'src/_pages/auth/ui/**/*.tsx',
+        'src/features/auth/ui/**/*.tsx',
+      ],
+      exclude: ['**/*.stories.tsx', '**/auth-story-helpers.tsx'],
       reporter: ['text', 'html', 'lcov'],
       reportsDirectory: './coverage/storybook',
     },

@@ -1,9 +1,11 @@
 'use client';
 
+import { CircleCheck } from 'lucide-react';
 import Link from 'next/link';
 import { useForm } from 'react-hook-form';
 import { useForgotPassword } from '../api';
 import { getErrorMessage } from '../model';
+import { authButton, authInput, authLink, emailPattern } from './auth-controls';
 
 type FormValues = {
   email: string;
@@ -17,82 +19,120 @@ export function ForgotPasswordForm({
   const {
     register,
     handleSubmit,
-    getValues,
     formState: { errors },
   } = useForm<FormValues>({ defaultValues: { email: defaultEmail ?? '' } });
 
-  const { mutate: forgot, isPending, error, isSuccess } = useForgotPassword();
+  const {
+    mutate: forgot,
+    isPending,
+    error,
+    isSuccess,
+    variables,
+  } = useForgotPassword();
 
   const errorMessage = getErrorMessage(error);
 
-  if (isSuccess) {
+  if (isSuccess && variables) {
     return (
       <div className="flex flex-col gap-4">
-        <h1 className="text-2xl font-semibold text-slate-900">
-          Проверьте почту
-        </h1>
-        <p className="text-sm text-slate-500">
-          Если аккаунт с адресом{' '}
-          <strong className="text-slate-700">{getValues('email')}</strong>{' '}
-          существует, мы отправили код для сброса пароля.
-        </p>
+        <ForgotPasswordHeading />
+        <div
+          className="flex items-start gap-2 rounded-field border border-success-border bg-success-surface p-[11px] text-sm leading-none font-medium text-success"
+          role="status"
+        >
+          <CircleCheck className="size-6 shrink-0" aria-hidden="true" />
+          <p>
+            Если аккаунт с такой почтой существует, мы отправили на неё код.
+          </p>
+        </div>
+        <label className="flex flex-col gap-2 text-sm leading-none font-medium">
+          Email
+          <input
+            type="email"
+            value={variables.email}
+            readOnly
+            className={authInput}
+          />
+        </label>
         <Link
-          href={`/auth/reset-password?email=${encodeURIComponent(getValues('email'))}`}
-          className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white text-center hover:bg-blue-700 transition-colors"
+          href={`/auth/reset-password?email=${encodeURIComponent(variables.email)}`}
+          className={authButton}
         >
           Ввести код
         </Link>
+        <BackToLogin />
       </div>
     );
   }
 
   return (
     <form
+      noValidate
       onSubmit={handleSubmit((data) => forgot(data))}
-      className="flex flex-col gap-5"
+      className="flex flex-col gap-4"
     >
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold text-slate-900">
-          Восстановление пароля
-        </h1>
-        <p className="text-sm text-slate-500">
-          Введите email, на который зарегистрирован аккаунт.
+      <ForgotPasswordHeading />
+
+      {errorMessage && (
+        <p role="alert" className="text-sm text-destructive">
+          {errorMessage}
         </p>
-      </div>
+      )}
 
-      {errorMessage && <p className="text-sm text-red-600">{errorMessage}</p>}
-
-      <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700">
+      <label className="flex flex-col gap-2 text-sm leading-none font-medium">
         Email
         <input
           type="email"
           autoComplete="email"
+          placeholder="name@example.com"
           autoFocus
-          className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-3 focus:ring-blue-500/15"
-          {...register('email', { required: 'Введите email' })}
+          className={authInput}
+          aria-invalid={Boolean(errors.email)}
+          aria-describedby={errors.email ? 'email-error' : undefined}
+          {...register('email', {
+            required: 'Введите email',
+            pattern: emailPattern,
+          })}
         />
         {errors.email && (
-          <span className="text-xs text-red-600">{errors.email.message}</span>
+          <span
+            id="email-error"
+            role="alert"
+            className="text-xs text-destructive"
+          >
+            {errors.email.message}
+          </span>
         )}
       </label>
 
-      <button
-        type="submit"
-        disabled={isPending}
-        className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50 transition-colors"
-      >
+      <button type="submit" disabled={isPending} className={authButton}>
         {isPending ? 'Отправляем…' : 'Отправить код'}
       </button>
 
-      <p className="text-sm text-center text-slate-500">
-        Вспомнили пароль?{' '}
-        <Link
-          href="/auth/login"
-          className="font-medium text-blue-600 hover:underline"
-        >
-          Войти
-        </Link>
-      </p>
+      <BackToLogin />
     </form>
+  );
+}
+
+function ForgotPasswordHeading() {
+  return (
+    <div className="flex flex-col gap-3">
+      <h1 className="text-2xl leading-8 font-semibold">
+        Восстановление пароля
+      </h1>
+      <p className="text-sm leading-none font-medium text-muted-foreground">
+        Укажите почту, мы отправим код для сброса пароля
+      </p>
+    </div>
+  );
+}
+
+function BackToLogin() {
+  return (
+    <p className="text-center text-sm leading-none">
+      <Link href="/auth/login" className={authLink}>
+        Вернуться ко входу
+      </Link>
+    </p>
   );
 }

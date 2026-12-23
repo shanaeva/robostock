@@ -1,6 +1,7 @@
+import { demoPlayback } from '@stories/demo-playback';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { useId } from 'react';
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, within } from 'storybook/test';
 import { Input } from './input';
 import { Label } from './label';
 
@@ -25,7 +26,9 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
-  play: async ({ canvasElement }) => {
+  play: async (context) => {
+    const { canvasElement } = context;
+    const { userEvent } = demoPlayback(context);
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByText('Название склада'));
     await expect(

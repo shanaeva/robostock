@@ -1,3 +1,4 @@
+import { demoPlayback } from '@stories/demo-playback';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { Plus } from 'lucide-react';
 import { expect, fn } from 'storybook/test';
@@ -21,7 +22,9 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
-  play: async ({ args, canvas, userEvent }) => {
+  play: async (context) => {
+    const { args, canvas } = context;
+    const { userEvent } = demoPlayback(context);
     await userEvent.click(canvas.getByRole('button', { name: 'Сохранить' }));
     await expect(args.onClick).toHaveBeenCalledTimes(1);
   },
@@ -41,7 +44,9 @@ export const Destructive: Story = {
 export const Small: Story = { args: { size: 'sm' } };
 export const Disabled: Story = {
   args: { disabled: true },
-  play: async ({ args, canvas, userEvent }) => {
+  play: async (context) => {
+    const { args, canvas } = context;
+    const { userEvent } = demoPlayback(context);
     const button = canvas.getByRole('button', { name: 'Сохранить' });
     await expect(button).toBeDisabled();
     await userEvent.tab();

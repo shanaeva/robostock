@@ -6,6 +6,13 @@ import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useResendVerification, useVerifyEmail } from '../api';
 import { getErrorMessage } from '../model';
+import {
+  authButton,
+  authInput,
+  authLink,
+  AuthSuccessIcon,
+  PasswordInput,
+} from './auth-controls';
 
 type FormValues = {
   code: string;
@@ -13,12 +20,16 @@ type FormValues = {
   confirmPassword: string;
 };
 
+const resendCooldownSeconds = 60;
+
 export function VerifyEmailForm({
   email,
   name,
+  initialResendCooldown = resendCooldownSeconds,
 }: {
   email: string;
   name: string;
+  initialResendCooldown?: number;
 }) {
   const {
     register,
@@ -32,9 +43,10 @@ export function VerifyEmailForm({
     mutate: resend,
     isPending: resending,
     isSuccess: resent,
+    error: resendError,
   } = useResendVerification();
 
-  const [cooldown, setCooldown] = useState(60);
+  const [cooldown, setCooldown] = useState(initialResendCooldown);
 
   useEffect(() => {
     if (cooldown <= 0) {
@@ -48,18 +60,18 @@ export function VerifyEmailForm({
 
   const handleResend = () => {
     resend({ email });
-    setCooldown(60);
+    setCooldown(resendCooldownSeconds);
   };
 
   const errorMessage = getErrorMessage(error);
+  const resendErrorMessage = getErrorMessage(resendError);
 
   if (isSuccess) {
     return (
       <div className="flex flex-col gap-4">
-        <h1 className="text-2xl font-semibold text-slate-900">
-          Почта подтверждена
-        </h1>
-        <p className="text-sm text-slate-500">
+        <AuthSuccessIcon />
+        <h1 className="text-2xl leading-8 font-semibold">Почта подтверждена</h1>
+        <p className="text-sm leading-5 text-muted-foreground">
           Пароль установлен. Теперь можно войти.
         </p>
         <button
@@ -67,7 +79,7 @@ export function VerifyEmailForm({
           onClick={() =>
             router.push(`/auth/login?email=${encodeURIComponent(email)}`)
           }
-          className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 transition-colors"
+          className={authButton}
         >
           Войти
         </button>
@@ -80,60 +92,65 @@ export function VerifyEmailForm({
       onSubmit={handleSubmit((data) =>
         verify({ email, code: data.code, password: data.password }),
       )}
-      className="flex flex-col gap-5"
+      className="flex flex-col gap-4"
     >
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold text-slate-900">
-          Подтверждение email
+      <div className="flex flex-col gap-3">
+        <h1 className="text-2xl leading-8 font-semibold">
+          Подтверждение почты
         </h1>
-        <p className="text-sm text-slate-500">
-          На почту <strong className="text-slate-700">{email}</strong> отправлен
-          код подтверждения. Введите его и придумайте пароль.
+        <p className="text-sm leading-5 text-muted-foreground">
+          Мы отправили 6-значный код на{' '}
+          <strong className="break-words">{email}</strong>
         </p>
       </div>
 
-      {errorMessage && <p className="text-sm text-red-600">{errorMessage}</p>}
+      {errorMessage && (
+        <p role="alert" className="text-sm text-destructive">
+          {errorMessage}
+        </p>
+      )}
 
-      <div className="flex flex-col gap-1.5 text-sm font-medium text-slate-700">
+      <div className="flex flex-col gap-2 text-sm leading-none font-medium">
         <div className="flex items-center justify-between">
-          <span>Код из письма</span>
+          <label htmlFor="verification-code">Код из письма</label>
           {resent && cooldown > 0 && (
-            <span className="text-xs text-green-600">Письмо отправлено.</span>
+            <span className="text-xs text-success">Письмо отправлено.</span>
           )}
         </div>
         <input
           type="text"
+          id="verification-code"
           inputMode="numeric"
+          placeholder="000000"
           autoComplete="one-time-code"
           autoFocus
-          className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-3 focus:ring-blue-500/15 tracking-widest"
+          className={authInput}
+          aria-invalid={Boolean(errors.code)}
+          aria-describedby={errors.code ? 'code-error' : undefined}
           {...register('code', {
             required: 'Введите код',
-            minLength: { value: 6, message: 'Код — 6 цифр' },
-            maxLength: { value: 6, message: 'Код — 6 цифр' },
+            pattern: { value: /^\d{6}$/, message: 'Введите шестизначный код' },
           })}
         />
         {errors.code && (
-          <span className="text-xs text-red-600">{errors.code.message}</span>
+          <span
+            id="code-error"
+            role="alert"
+            className="text-xs text-destructive"
+          >
+            {errors.code.message}
+          </span>
         )}
-        <button
-          type="button"
-          onClick={handleResend}
-          disabled={cooldown > 0 || resending}
-          className="self-start text-sm text-slate-500 hover:text-slate-800 disabled:cursor-default disabled:opacity-60 transition-colors"
-        >
-          {cooldown > 0
-            ? `Повторная отправка через ${cooldown} с.`
-            : 'Отправить повторно'}
-        </button>
       </div>
 
-      <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700">
-        Придумайте пароль
-        <input
-          type="password"
+      <div className="flex flex-col gap-2 text-sm leading-none font-medium">
+        <label htmlFor="verifyemail-password">Пароль</label>
+        <PasswordInput
+          id="verifyemail-password"
           autoComplete="new-password"
-          className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-3 focus:ring-blue-500/15"
+          placeholder="Не менее 8 символов"
+          aria-invalid={Boolean(errors.password)}
+          aria-describedby={errors.password ? 'password-error' : undefined}
           {...register('password', {
             required: 'Введите пароль',
             minLength: { value: 8, message: 'Пароль от 8 до 128 символов' },
@@ -141,18 +158,26 @@ export function VerifyEmailForm({
           })}
         />
         {errors.password && (
-          <span className="text-xs text-red-600">
+          <span
+            id="password-error"
+            role="alert"
+            className="text-xs text-destructive"
+          >
             {errors.password.message}
           </span>
         )}
-      </label>
+      </div>
 
-      <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700">
-        Повторите пароль
-        <input
-          type="password"
+      <div className="flex flex-col gap-2 text-sm leading-none font-medium">
+        <label htmlFor="verifyemail-confirmPassword">Повторите пароль</label>
+        <PasswordInput
+          id="verifyemail-confirmPassword"
           autoComplete="new-password"
-          className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-3 focus:ring-blue-500/15"
+          placeholder="Не менее 8 символов"
+          aria-invalid={Boolean(errors.confirmPassword)}
+          aria-describedby={
+            errors.confirmPassword ? 'confirmPassword-error' : undefined
+          }
           {...register('confirmPassword', {
             required: 'Повторите пароль',
             validate: (v) =>
@@ -160,34 +185,54 @@ export function VerifyEmailForm({
           })}
         />
         {errors.confirmPassword && (
-          <span className="text-xs text-red-600">
+          <span
+            id="confirmPassword-error"
+            role="alert"
+            className="text-xs text-destructive"
+          >
             {errors.confirmPassword.message}
           </span>
         )}
-      </label>
+      </div>
 
-      <button
-        type="submit"
-        disabled={isPending}
-        className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50 transition-colors"
-      >
-        {isPending ? 'Проверяем…' : 'Подтвердить и войти'}
+      <button type="submit" disabled={isPending} className={authButton}>
+        {isPending ? 'Проверяем…' : 'Подтвердить'}
       </button>
 
-      <p className="text-sm text-center text-slate-500">
+      <div className="flex flex-wrap justify-center gap-x-1 text-sm text-muted-foreground">
+        <span>Не пришёл код?</span>
+        <button
+          type="button"
+          onClick={handleResend}
+          disabled={cooldown > 0 || resending}
+          className="text-primary underline disabled:text-neutral-500 disabled:no-underline"
+        >
+          {cooldown > 0
+            ? `Повторная отправка через ${cooldown} с.`
+            : 'Отправить ещё раз'}
+        </button>
+      </div>
+
+      {resendErrorMessage && (
+        <p role="alert" className="text-center text-sm text-destructive">
+          {resendErrorMessage}
+        </p>
+      )}
+
+      <p className="text-center text-sm leading-none font-medium text-muted-foreground">
         <Link
           href={`/auth/register?email=${encodeURIComponent(email)}&name=${encodeURIComponent(name)}`}
-          className="font-medium text-blue-600 hover:underline"
+          className={authLink}
         >
           Указать другую почту
         </Link>
       </p>
 
-      <p className="text-sm text-center text-slate-500">
+      <p className="text-center text-sm leading-none font-medium text-muted-foreground">
         Уже есть аккаунт?{' '}
         <Link
           href={`/auth/login?email=${encodeURIComponent(email)}`}
-          className="font-medium text-blue-600 hover:underline"
+          className={authLink}
         >
           Войти
         </Link>

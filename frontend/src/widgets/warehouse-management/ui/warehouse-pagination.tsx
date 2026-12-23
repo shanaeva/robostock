@@ -16,7 +16,7 @@ export function WarehousePagination({
   const pages = Math.max(1, Math.ceil(result.total / result.limit));
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-5 py-3 text-xs text-slate-500 sm:px-6">
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3 text-xs text-muted-foreground sm:px-6">
       <span aria-live="polite">
         Всего: {result.total}. Страница {result.page} из {pages}
       </span>

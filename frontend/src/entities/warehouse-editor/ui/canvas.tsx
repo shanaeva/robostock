@@ -7,8 +7,3 @@ export const GridCanvas = dynamic(
   () => import('./GridCanvas').then((module) => module.GridCanvas),
   { ssr: false },
 );
-
-export const ObjectPreviews = dynamic(
-  () => import('./ObjectPreviews').then((module) => module.ObjectPreviews),
-  { ssr: false },
-);

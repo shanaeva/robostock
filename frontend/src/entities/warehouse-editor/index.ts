@@ -1,4 +1,4 @@
-export { GridCanvas, ObjectPreviews } from './ui/canvas';
+export { GridCanvas } from './ui/canvas';
 export {
   applyLayoutChange,
   planPlacement,

@@ -1,8 +1,15 @@
 'use client';
 
 import React from 'react';
-import { Box, User, Settings, AlertCircle, CheckCircle2 } from 'lucide-react';
-import Link from 'next/link';
+import { IdCard, Mail, LockKeyhole, ShieldCheck } from 'lucide-react';
+import {
+  AccountLayout,
+  AccountFeedback,
+  AccountLoadState,
+} from '@/widgets/account-layout';
+import { Button } from '@/shared/ui/button';
+import { Label } from '@/shared/ui/label';
+import { Input } from '@/shared/ui/input';
 import { useForm } from 'react-hook-form';
 import { useQueryClient } from '@tanstack/react-query';
 import { useGetMe } from '@/entities/user';
@@ -15,29 +22,29 @@ import {
   useConfirmEmailChange,
 } from '@/features/auth';
 
-function FieldError({ message }: { message?: string | null }) {
-  if (!message) {
-    return null;
-  }
+function SettingsField({
+  label,
+  error,
+  ...props
+}: React.ComponentProps<typeof Input> & { label: string; error?: string }) {
+  const id = React.useId();
+  const errorId = error ? id + '-error' : undefined;
 
   return (
-    <p className="flex items-center gap-1.5 text-sm text-red-600">
-      <AlertCircle className="size-3.5 shrink-0" aria-hidden="true" />
-      {message}
-    </p>
-  );
-}
-
-function SuccessNotice({ message }: { message?: string }) {
-  if (!message) {
-    return null;
-  }
-
-  return (
-    <p className="flex items-center gap-1.5 text-sm text-green-700">
-      <CheckCircle2 className="size-3.5 shrink-0" aria-hidden="true" />
-      {message}
-    </p>
+    <div className="grid min-w-0 gap-2">
+      <Label htmlFor={id}>{label}</Label>
+      <Input
+        {...props}
+        id={id}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={errorId}
+      />
+      {error && (
+        <p id={errorId} className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -60,40 +67,48 @@ function UpdateNameForm({ currentName }: { currentName: string }) {
 
   return (
     <section
-      className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm"
-      aria-label="Смена имени"
+      aria-labelledby="settings-name"
+      className="overflow-hidden rounded-surface border border-border bg-card"
     >
-      <div className="border-b border-slate-200 px-6 py-4">
-        <p className="font-semibold">
-          Имя: <span className="font-normal text-slate-600">{currentName}</span>
-        </p>
-        <p className="text-sm text-slate-500">
-          Отображается в интерфейсе и приглашениях
-        </p>
+      <div className="flex items-start gap-3 border-b border-border p-5 sm:px-6">
+        <span className="grid size-9 shrink-0 place-items-center rounded-control bg-primary/10 text-primary">
+          <IdCard className="size-4" aria-hidden="true" />
+        </span>
+        <div className="min-w-0">
+          <h3 id="settings-name" className="font-semibold">
+            Имя
+          </h3>
+          <p className="mt-1 text-sm font-medium [overflow-wrap:anywhere]">
+            {currentName}
+          </p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Отображается в интерфейсе и приглашениях
+          </p>
+        </div>
       </div>
       <form onSubmit={handleSubmit(onSubmit)}>
-        <div className="flex flex-col gap-3 px-6 py-5">
-          <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700">
-            Новое имя
-            <input
-              type="text"
-              autoComplete="name"
-              className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-3 focus:ring-blue-500/15"
-              {...register('name', { required: 'Введите имя' })}
-            />
-          </label>
-          <FieldError message={errors.name?.message} />
-          <FieldError message={getErrorMessage(error)} />
-          <SuccessNotice message={isSuccess ? 'Имя обновлено.' : undefined} />
+        <div className="grid gap-4 p-5 sm:px-6">
+          <SettingsField
+            label="Новое имя"
+            error={errors.name?.message}
+            type="text"
+            autoComplete="name"
+
+            {...register('name', { required: 'Введите имя' })}
+          />
+          <AccountFeedback>{getErrorMessage(error)}</AccountFeedback>
+          <AccountFeedback kind="success">
+            {isSuccess ? 'Имя обновлено.' : undefined}
+          </AccountFeedback>
         </div>
-        <div className="flex justify-end border-t border-slate-200 bg-slate-50/50 px-6 py-3.5">
-          <button
+        <div className="flex justify-end border-t border-border bg-muted/60 px-5 py-3 sm:px-6">
+          <Button
             type="submit"
             disabled={isPending}
-            className="inline-flex items-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50 transition-colors"
+            className="h-11 max-sm:w-full"
           >
-            {isPending ? 'Сохраняем…' : 'Сохранить'}
-          </button>
+            {isPending ? 'Сохраняем…' : 'Сохранить имя'}
+          </Button>
         </div>
       </form>
     </section>
@@ -182,127 +197,129 @@ function UpdateEmailForm({
 
   return (
     <section
-      className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm"
-      aria-label="Смена email"
+      aria-labelledby="settings-email"
+      className="overflow-hidden rounded-surface border border-border bg-card"
     >
-      <div className="border-b border-slate-200 px-6 py-4">
-        <p className="font-semibold">
-          Email:{' '}
-          <span className="font-normal text-slate-600">{currentEmail}</span>
-        </p>
-        <p className="text-sm text-slate-500">
-          {emailEnabled
-            ? 'После смены потребуется подтверждение нового адреса'
-            : 'После смены потребуется подтверждение текущего пароля'}
-        </p>
+      <div className="flex items-start gap-3 border-b border-border p-5 sm:px-6">
+        <span className="grid size-9 shrink-0 place-items-center rounded-control bg-primary/10 text-primary">
+          <Mail className="size-4" aria-hidden="true" />
+        </span>
+        <div className="min-w-0">
+          <h3 id="settings-email" className="font-semibold">
+            Электронная почта
+          </h3>
+          <p className="mt-1 text-sm font-medium [overflow-wrap:anywhere]">
+            {currentEmail}
+          </p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {emailEnabled
+              ? 'После смены потребуется подтверждение нового адреса'
+              : 'После смены потребуется подтверждение текущего пароля'}
+          </p>
+        </div>
       </div>
       {confirmed && (
-        <div className="flex flex-col gap-3 px-6 py-5">
-          <SuccessNotice message={`Email изменён на ${targetEmail}.`} />
+        <div className="grid gap-4 p-5 sm:px-6">
+          <AccountFeedback kind="success">{`Email изменён на ${targetEmail}.`}</AccountFeedback>
         </div>
       )}
       {!confirmed && showConfirmForm && emailEnabled && (
         <form onSubmit={handleCode(onConfirmCode)}>
-          <div className="flex flex-col gap-3 px-6 py-5">
-            <p className="text-sm text-slate-500">
+          <div className="grid gap-4 p-5 sm:px-6">
+            <p className="rounded-field border border-info-border bg-info-surface px-3 py-2 text-sm text-info [overflow-wrap:anywhere]">
               Код отправлен на{' '}
-              <strong className="text-slate-700">{targetEmail}</strong>. Введите
+              <strong className="font-semibold">{targetEmail}</strong>. Введите
               его для подтверждения.
             </p>
-            <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700">
-              Код из письма
-              <input
-                type="text"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                autoFocus
-                className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-3 focus:ring-blue-500/15 tracking-widest"
-                {...regCode('code', { required: 'Введите код' })}
-              />
-            </label>
-            <FieldError message={codeErrors.code?.message} />
-            <FieldError message={getErrorMessage(confirmError)} />
+            <SettingsField
+              label="Код из письма"
+              error={codeErrors.code?.message}
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              autoFocus
+              className="tracking-widest"
+              {...regCode('code', { required: 'Введите код' })}
+            />
+            <AccountFeedback>{getErrorMessage(confirmError)}</AccountFeedback>
           </div>
-          <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50/50 px-6 py-3.5">
-            <button
+          <div className="flex flex-col gap-2 border-t border-border bg-muted/60 px-5 py-3 sm:flex-row sm:justify-between sm:px-6">
+            <Button
               type="button"
               disabled={isPending || resendCooldown > 0}
               onClick={onResend}
-              className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:border-slate-400 hover:bg-slate-50 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-50 transition-colors"
+              variant="outline"
+              className="h-11 max-sm:w-full"
             >
               {isPending ? 'Отправляем…' : 'Отправить повторно'}
               {resendCooldown > 0 && (
-                <span className="text-xs tabular-nums text-slate-400">
+                <span className="text-xs tabular-nums text-muted-foreground">
                   {resendCooldown}с
                 </span>
               )}
-            </button>
-            <button
+            </Button>
+            <Button
               type="submit"
               disabled={confirming}
-              className="inline-flex items-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50 transition-colors"
+              className="h-11 max-sm:w-full"
             >
               {confirming ? 'Проверяем…' : 'Подтвердить'}
-            </button>
+            </Button>
           </div>
         </form>
       )}
       {!confirmed && showConfirmForm && !emailEnabled && (
         <form onSubmit={handlePassword(onConfirmPassword)}>
-          <div className="flex flex-col gap-3 px-6 py-5">
-            <p className="text-sm text-slate-500">
+          <div className="grid gap-4 p-5 sm:px-6">
+            <p className="rounded-field border border-info-border bg-info-surface px-3 py-2 text-sm text-info [overflow-wrap:anywhere]">
               Введите пароль для подтверждения смены email на{' '}
-              <strong className="text-slate-700">{targetEmail}</strong>.
+              <strong className="font-semibold">{targetEmail}</strong>.
             </p>
-            <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700">
-              Пароль
-              <input
-                type="password"
-                autoComplete="current-password"
-                placeholder="••••••••"
-                autoFocus
-                className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-3 focus:ring-blue-500/15"
-                {...regPassword('password', { required: 'Введите пароль' })}
-              />
-            </label>
-            <FieldError message={passwordErrors.password?.message} />
-            <FieldError message={getErrorMessage(confirmError)} />
+            <SettingsField
+              label="Пароль"
+              error={passwordErrors.password?.message}
+              type="password"
+              autoComplete="current-password"
+              placeholder="••••••••"
+              autoFocus
+
+              {...regPassword('password', { required: 'Введите пароль' })}
+            />
+            <AccountFeedback>{getErrorMessage(confirmError)}</AccountFeedback>
           </div>
-          <div className="flex justify-end border-t border-slate-200 bg-slate-50/50 px-6 py-3.5">
-            <button
+          <div className="flex justify-end border-t border-border bg-muted/60 px-5 py-3 sm:px-6">
+            <Button
               type="submit"
               disabled={confirming}
-              className="inline-flex items-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50 transition-colors"
+              className="h-11 max-sm:w-full"
             >
               {confirming ? 'Проверяем…' : 'Подтвердить'}
-            </button>
+            </Button>
           </div>
         </form>
       )}
       {!confirmed && !showConfirmForm && (
         <form onSubmit={handleSubmit(onSubmit)}>
-          <div className="flex flex-col gap-3 px-6 py-5">
-            <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700">
-              Новый email
-              <input
-                type="email"
-                autoComplete="email"
-                placeholder="новый@example.com"
-                className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-3 focus:ring-blue-500/15"
-                {...register('email', { required: 'Введите email' })}
-              />
-            </label>
-            <FieldError message={errors.email?.message} />
-            <FieldError message={getErrorMessage(error)} />
+          <div className="grid gap-4 p-5 sm:px-6">
+            <SettingsField
+              label="Новый email"
+              error={errors.email?.message}
+              type="email"
+              autoComplete="email"
+              placeholder="новый@example.com"
+
+              {...register('email', { required: 'Введите email' })}
+            />
+            <AccountFeedback>{getErrorMessage(error)}</AccountFeedback>
           </div>
-          <div className="flex justify-end border-t border-slate-200 bg-slate-50/50 px-6 py-3.5">
-            <button
+          <div className="flex justify-end border-t border-border bg-muted/60 px-5 py-3 sm:px-6">
+            <Button
               type="submit"
               disabled={isPending}
-              className="inline-flex items-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50 transition-colors"
+              className="h-11 max-sm:w-full"
             >
               {isPending ? 'Сохраняем…' : 'Сменить email'}
-            </button>
+            </Button>
           </div>
         </form>
       )}
@@ -332,72 +349,76 @@ function UpdatePasswordForm() {
 
   return (
     <section
-      className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm"
-      aria-label="Смена пароля"
+      aria-labelledby="settings-password"
+      className="overflow-hidden rounded-surface border border-border bg-card"
     >
-      <div className="border-b border-slate-200 px-6 py-4">
-        <p className="font-semibold">Пароль</p>
-        <p className="text-sm text-slate-500">
-          Используйте надёжный пароль длиной от 8 символов
-        </p>
+      <div className="flex items-start gap-3 border-b border-border p-5 sm:px-6">
+        <span className="grid size-9 shrink-0 place-items-center rounded-control bg-primary/10 text-primary">
+          <LockKeyhole className="size-4" aria-hidden="true" />
+        </span>
+        <div className="min-w-0">
+          <h3 id="settings-password" className="font-semibold">
+            Пароль
+          </h3>
+
+          <p className="mt-1 text-sm text-muted-foreground">
+            Используйте надёжный пароль длиной от 8 символов
+          </p>
+        </div>
       </div>
       <form onSubmit={handleSubmit(onSubmit)}>
-        <div className="flex flex-col gap-3 px-6 py-5">
-          <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700">
-            Текущий пароль
-            <input
-              type="password"
-              autoComplete="current-password"
-              placeholder="••••••••"
-              className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-3 focus:ring-blue-500/15"
-              {...register('currentPassword', {
-                required: 'Введите текущий пароль',
-              })}
-            />
-          </label>
-          <FieldError message={errors.currentPassword?.message} />
+        <div className="grid gap-4 p-5 sm:px-6">
+          <SettingsField
+            label="Текущий пароль"
+            error={errors.currentPassword?.message}
+            type="password"
+            autoComplete="current-password"
+            placeholder="••••••••"
 
-          <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700">
-            Новый пароль
-            <input
-              type="password"
-              autoComplete="new-password"
-              placeholder="••••••••"
-              className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-3 focus:ring-blue-500/15"
-              {...register('newPassword', {
-                required: 'Введите новый пароль',
-                minLength: { value: 8, message: 'Минимум 8 символов' },
-              })}
-            />
-          </label>
-          <FieldError message={errors.newPassword?.message} />
+            {...register('currentPassword', {
+              required: 'Введите текущий пароль',
+            })}
+          />
 
-          <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700">
-            Повторите новый пароль
-            <input
-              type="password"
-              autoComplete="new-password"
-              placeholder="••••••••"
-              className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-3 focus:ring-blue-500/15"
-              {...register('confirmPassword', {
-                required: 'Повторите пароль',
-                validate: (v) =>
-                  v === getPwValues('newPassword') || 'Пароли не совпадают',
-              })}
-            />
-          </label>
-          <FieldError message={errors.confirmPassword?.message} />
-          <FieldError message={getErrorMessage(error)} />
-          <SuccessNotice message={isSuccess ? 'Пароль изменён.' : undefined} />
+          <SettingsField
+            label="Новый пароль"
+            error={errors.newPassword?.message}
+            type="password"
+            autoComplete="new-password"
+            placeholder="••••••••"
+
+            {...register('newPassword', {
+              required: 'Введите новый пароль',
+              minLength: { value: 8, message: 'Минимум 8 символов' },
+            })}
+          />
+
+          <SettingsField
+            label="Повторите новый пароль"
+            error={errors.confirmPassword?.message}
+            type="password"
+            autoComplete="new-password"
+            placeholder="••••••••"
+
+            {...register('confirmPassword', {
+              required: 'Повторите пароль',
+              validate: (v) =>
+                v === getPwValues('newPassword') || 'Пароли не совпадают',
+            })}
+          />
+          <AccountFeedback>{getErrorMessage(error)}</AccountFeedback>
+          <AccountFeedback kind="success">
+            {isSuccess ? 'Пароль изменён.' : undefined}
+          </AccountFeedback>
         </div>
-        <div className="flex justify-end border-t border-slate-200 bg-slate-50/50 px-6 py-3.5">
-          <button
+        <div className="flex justify-end border-t border-border bg-muted/60 px-5 py-3 sm:px-6">
+          <Button
             type="submit"
             disabled={isPending}
-            className="inline-flex items-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50 transition-colors"
+            className="h-11 max-sm:w-full"
           >
             {isPending ? 'Сохраняем…' : 'Изменить пароль'}
-          </button>
+          </Button>
         </div>
       </form>
     </section>
@@ -409,85 +430,48 @@ export function SettingsPage() {
   const user = data?.user;
 
   return (
-    <div className="min-h-screen flex-1 bg-slate-50 font-sans text-slate-900">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:px-8">
-          <Link
-            href="/warehouses"
-            className="flex items-center gap-3 hover:opacity-80 transition-opacity"
+    <AccountLayout page="settings">
+      <AccountLoadState
+        loading={isLoading}
+        error={
+          isError
+            ? 'Не удалось загрузить данные. Обновите страницу.'
+            : undefined
+        }
+      />
+      {user && (
+        <>
+          <section
+            aria-labelledby="personal-data"
+            className="grid min-w-0 gap-3"
           >
-            <span className="flex size-9 items-center justify-center rounded-lg bg-blue-600 text-white">
-              <Box className="size-5" aria-hidden="true" />
-            </span>
-            <span className="text-lg font-semibold tracking-tight">
-              RoboStock
-            </span>
-          </Link>
-          <Link
-            href="/warehouses"
-            className="ml-4 hidden border-l border-slate-200 pl-5 text-sm text-slate-500 hover:text-slate-900 transition-colors sm:inline"
-          >
-            Склады
-          </Link>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-6xl px-4 py-7 sm:px-8 sm:py-9">
-        <div className="mb-6">
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-            Настройки
-          </h1>
-          <p className="mt-2 text-sm text-slate-500">
-            Изменение имени, email и пароля
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-[11rem_1fr] items-start">
-          {/* Sidebar */}
-          <nav
-            className="flex flex-row gap-1 overflow-x-auto pb-0.5 md:flex-col"
-            aria-label="Разделы кабинета"
-          >
-            <Link
-              href="/profile"
-              className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition-colors"
+            <h2
+              id="personal-data"
+              className="text-lg font-semibold tracking-tight"
             >
-              <User className="size-4 shrink-0" aria-hidden="true" />
-              Профиль
-            </Link>
-            <span className="flex items-center gap-2 rounded-lg bg-blue-50 px-3 py-2 text-sm font-medium text-blue-700">
-              <Settings className="size-4 shrink-0" aria-hidden="true" />
-              Настройки
-            </span>
-          </nav>
-
-          {/* Forms */}
-          <div className="flex flex-col gap-4">
-            {isLoading && (
-              <div className="flex min-h-48 items-center justify-center rounded-xl border border-slate-200 bg-white shadow-sm">
-                <p className="text-sm text-slate-500">Загрузка…</p>
-              </div>
-            )}
-            {isError && (
-              <div className="flex min-h-48 items-center justify-center rounded-xl border border-slate-200 bg-white shadow-sm">
-                <p className="text-sm text-slate-500">
-                  Не удалось загрузить данные. Обновите страницу.
-                </p>
-              </div>
-            )}
-            {user && (
-              <>
-                <UpdateNameForm currentName={user.name} />
-                <UpdateEmailForm
-                  currentEmail={user.email}
-                  pendingEmail={user.pendingEmail}
-                />
-                <UpdatePasswordForm />
-              </>
-            )}
-          </div>
-        </div>
-      </main>
-    </div>
+              Личные данные
+            </h2>
+            <UpdateNameForm currentName={user.name} />
+            <UpdateEmailForm
+              currentEmail={user.email}
+              pendingEmail={user.pendingEmail}
+            />
+          </section>
+          <section
+            aria-labelledby="security"
+            className="mt-1 grid min-w-0 gap-3"
+          >
+            <h2
+              id="security"
+              className="flex items-center gap-2 text-lg font-semibold tracking-tight"
+            >
+              <ShieldCheck className="size-5 text-primary" aria-hidden="true" />
+              Безопасность
+            </h2>
+            <UpdatePasswordForm />
+          </section>
+        </>
+      )}
+    </AccountLayout>
   );
 }
