@@ -2,8 +2,8 @@ import { demoPlayback } from '@stories/demo-playback';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { type ComponentProps, useId } from 'react';
 import { expect } from 'storybook/test';
+import { Field, FieldError, FieldLabel } from './field';
 import { Input } from './input';
-import { Label } from './label';
 
 function InputExample({
   error,
@@ -14,15 +14,11 @@ function InputExample({
   const errorId = error ? `${fieldId}-error` : args['aria-describedby'];
 
   return (
-    <div className="grid w-64 gap-2">
-      <Label htmlFor={fieldId}>Название склада</Label>
+    <Field className="w-64">
+      <FieldLabel htmlFor={fieldId}>Название склада</FieldLabel>
       <Input {...args} id={fieldId} aria-describedby={errorId} />
-      {error && (
-        <p id={errorId} className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
-    </div>
+      <FieldError id={errorId}>{error}</FieldError>
+    </Field>
   );
 }
 

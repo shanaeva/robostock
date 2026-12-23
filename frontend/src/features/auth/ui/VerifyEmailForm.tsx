@@ -5,10 +5,12 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useResendVerification, useVerifyEmail } from '../api';
+import { Button } from '@/shared/ui/button';
+import { Input } from '@/shared/ui/input';
 import { getErrorMessage } from '../model';
 import {
-  authButton,
-  authInput,
+  AuthField,
+  AuthFormError,
   authLink,
   AuthSuccessIcon,
   PasswordInput,
@@ -74,15 +76,14 @@ export function VerifyEmailForm({
         <p className="text-sm leading-5 text-muted-foreground">
           Пароль установлен. Теперь можно войти.
         </p>
-        <button
-          type="button"
+        <Button
           onClick={() =>
             router.push(`/auth/login?email=${encodeURIComponent(email)}`)
           }
-          className={authButton}
+          className="w-full"
         >
           Войти
-        </button>
+        </Button>
       </div>
     );
   }
@@ -104,79 +105,69 @@ export function VerifyEmailForm({
         </p>
       </div>
 
-      {errorMessage && (
-        <p role="alert" className="text-sm text-destructive">
-          {errorMessage}
-        </p>
-      )}
+      <AuthFormError>{errorMessage}</AuthFormError>
 
-      <div className="flex flex-col gap-2 text-sm leading-none font-medium">
-        <div className="flex items-center justify-between">
-          <label htmlFor="verification-code">Код из письма</label>
-          {resent && cooldown > 0 && (
+      <AuthField
+        id="verification-code"
+        label="Код из письма"
+        error={errors.code?.message}
+        aside={
+          resent && cooldown > 0 ? (
             <span className="text-xs text-success">Письмо отправлено.</span>
-          )}
-        </div>
-        <input
-          type="text"
+          ) : undefined
+        }
+      >
+        <Input
           id="verification-code"
+          type="text"
           inputMode="numeric"
           placeholder="000000"
           autoComplete="one-time-code"
           autoFocus
-          className={authInput}
           aria-invalid={Boolean(errors.code)}
-          aria-describedby={errors.code ? 'code-error' : undefined}
+          aria-describedby={errors.code ? 'verification-code-error' : undefined}
           {...register('code', {
             required: 'Введите код',
             pattern: { value: /^\d{6}$/, message: 'Введите шестизначный код' },
           })}
         />
-        {errors.code && (
-          <span
-            id="code-error"
-            role="alert"
-            className="text-xs text-destructive"
-          >
-            {errors.code.message}
-          </span>
-        )}
-      </div>
+      </AuthField>
 
-      <div className="flex flex-col gap-2 text-sm leading-none font-medium">
-        <label htmlFor="verifyemail-password">Пароль</label>
+      <AuthField
+        id="verifyemail-password"
+        label="Пароль"
+        error={errors.password?.message}
+      >
         <PasswordInput
           id="verifyemail-password"
           autoComplete="new-password"
           placeholder="Не менее 8 символов"
           aria-invalid={Boolean(errors.password)}
-          aria-describedby={errors.password ? 'password-error' : undefined}
+          aria-describedby={
+            errors.password ? 'verifyemail-password-error' : undefined
+          }
           {...register('password', {
             required: 'Введите пароль',
             minLength: { value: 8, message: 'Пароль от 8 до 128 символов' },
             maxLength: { value: 128, message: 'Пароль от 8 до 128 символов' },
           })}
         />
-        {errors.password && (
-          <span
-            id="password-error"
-            role="alert"
-            className="text-xs text-destructive"
-          >
-            {errors.password.message}
-          </span>
-        )}
-      </div>
+      </AuthField>
 
-      <div className="flex flex-col gap-2 text-sm leading-none font-medium">
-        <label htmlFor="verifyemail-confirmPassword">Повторите пароль</label>
+      <AuthField
+        id="verifyemail-confirmPassword"
+        label="Повторите пароль"
+        error={errors.confirmPassword?.message}
+      >
         <PasswordInput
           id="verifyemail-confirmPassword"
           autoComplete="new-password"
           placeholder="Не менее 8 символов"
           aria-invalid={Boolean(errors.confirmPassword)}
           aria-describedby={
-            errors.confirmPassword ? 'confirmPassword-error' : undefined
+            errors.confirmPassword
+              ? 'verifyemail-confirmPassword-error'
+              : undefined
           }
           {...register('confirmPassword', {
             required: 'Повторите пароль',
@@ -184,40 +175,27 @@ export function VerifyEmailForm({
               v === getValues('password') || 'Пароли не совпадают',
           })}
         />
-        {errors.confirmPassword && (
-          <span
-            id="confirmPassword-error"
-            role="alert"
-            className="text-xs text-destructive"
-          >
-            {errors.confirmPassword.message}
-          </span>
-        )}
-      </div>
+      </AuthField>
 
-      <button type="submit" disabled={isPending} className={authButton}>
+      <Button type="submit" disabled={isPending} className="w-full">
         {isPending ? 'Проверяем…' : 'Подтвердить'}
-      </button>
+      </Button>
 
       <div className="flex flex-wrap justify-center gap-x-1 text-sm text-muted-foreground">
         <span>Не пришёл код?</span>
-        <button
-          type="button"
+        <Button
+          variant="link"
           onClick={handleResend}
           disabled={cooldown > 0 || resending}
-          className="text-primary underline disabled:text-neutral-500 disabled:no-underline"
+          className="h-auto p-0"
         >
           {cooldown > 0
             ? `Повторная отправка через ${cooldown} с.`
             : 'Отправить ещё раз'}
-        </button>
+        </Button>
       </div>
 
-      {resendErrorMessage && (
-        <p role="alert" className="text-center text-sm text-destructive">
-          {resendErrorMessage}
-        </p>
-      )}
+      <AuthFormError>{resendErrorMessage}</AuthFormError>
 
       <p className="text-center text-sm leading-none font-medium text-muted-foreground">
         <Link

@@ -3,14 +3,16 @@ import {
   ChevronRight,
   CircleAlert,
   CircleCheck,
-  LoaderCircle,
   Settings,
   UserRound,
   Warehouse,
 } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { Alert, AlertDescription } from '@/shared/ui/alert';
 import { Button } from '@/shared/ui/button';
+import { Card } from '@/shared/ui/card';
+import { Spinner } from '@/shared/ui/spinner';
 import { cn } from '@/shared/lib/utils';
 
 const sections = {
@@ -69,42 +71,44 @@ export function AccountLayout({
           </div>
         </div>
         <div className="grid items-start gap-5 md:grid-cols-[13rem_minmax(0,1fr)] lg:gap-8">
-          <nav
-            aria-label="Разделы аккаунта"
-            className="grid grid-cols-2 gap-1 rounded-surface border border-border bg-card p-1.5 md:grid-cols-1"
-          >
-            {Object.entries(sections).map(([key, item]) => {
-              const NavIcon = item.icon;
-              const active = page === key;
+          <Card className="p-1.5">
+            <nav
+              aria-label="Разделы аккаунта"
+              className="grid grid-cols-2 gap-1 md:grid-cols-1"
+            >
+              {Object.entries(sections).map(([key, item]) => {
+                const NavIcon = item.icon;
+                const active = page === key;
 
-              return (
-                <Button
-                  key={key}
-                  asChild
-                  variant="ghost"
-                  className={cn(
-                    'h-11 min-w-0 justify-start px-3',
-                    active &&
-                      'bg-primary/10 text-primary hover:bg-primary/10 hover:text-primary',
-                  )}
-                >
-                  <Link
-                    href={`/${key}`}
-                    aria-current={active ? 'page' : undefined}
-                  >
-                    <NavIcon aria-hidden="true" />
-                    {item.title}
-                    {active && (
-                      <ChevronRight
-                        className="ml-auto hidden md:block"
-                        aria-hidden="true"
-                      />
+                return (
+                  <Button
+                    key={key}
+                    asChild
+                    variant="ghost"
+                    className={cn(
+                      'h-11 min-w-0 justify-start px-3',
+                      active &&
+                        'bg-primary/10 text-primary hover:bg-primary/10 hover:text-primary',
                     )}
-                  </Link>
-                </Button>
-              );
-            })}
-          </nav>
+                  >
+                    <Link
+                      href={`/${key}`}
+                      aria-current={active ? 'page' : undefined}
+                    >
+                      <NavIcon aria-hidden="true" />
+                      {item.title}
+                      {active && (
+                        <ChevronRight
+                          className="ml-auto hidden md:block"
+                          aria-hidden="true"
+                        />
+                      )}
+                    </Link>
+                  </Button>
+                );
+              })}
+            </nav>
+          </Card>
           <div className="grid min-w-0 gap-5">{children}</div>
         </div>
       </main>
@@ -126,18 +130,13 @@ export function AccountFeedback({
   const Icon = kind === 'error' ? CircleAlert : CircleCheck;
 
   return (
-    <p
+    <Alert
+      variant={kind === 'error' ? 'destructive' : 'success'}
       role={kind === 'error' ? 'alert' : 'status'}
-      className={cn(
-        'flex items-start gap-2 rounded-field border px-3 py-2 text-sm [overflow-wrap:anywhere]',
-        kind === 'error'
-          ? 'border-destructive/25 bg-destructive-muted text-destructive-hover'
-          : 'border-success-border bg-success-surface text-success',
-      )}
     >
-      <Icon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-      <span>{children}</span>
-    </p>
+      <Icon aria-hidden="true" />
+      <AlertDescription>{children}</AlertDescription>
+    </Alert>
   );
 }
 
@@ -153,21 +152,18 @@ export function AccountLoadState({
   }
 
   return (
-    <div className="grid min-h-36 place-items-center rounded-surface border border-border bg-card p-5">
+    <Card className="grid min-h-36 place-items-center p-5">
       {loading ? (
         <p
           role="status"
           className="flex items-center gap-2 text-sm text-muted-foreground"
         >
-          <LoaderCircle
-            className="size-4 animate-spin text-primary motion-reduce:animate-none"
-            aria-hidden="true"
-          />
+          <Spinner className="text-primary" />
           Загрузка…
         </p>
       ) : (
         <AccountFeedback>{error}</AccountFeedback>
       )}
-    </div>
+    </Card>
   );
 }

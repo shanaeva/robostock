@@ -206,19 +206,19 @@ const labels = {
     trigger: 'Создать склад',
     submit: 'Создать склад',
     pending: 'Сохраняем…',
-    success: 'Склад создан.',
+    success: 'Склад создан',
   },
   rename: {
     trigger: `Переименовать склад «${owner.name}»`,
     submit: 'Сохранить',
     pending: 'Сохраняем…',
-    success: 'Название склада обновлено.',
+    success: 'Название обновлено',
   },
   delete: {
     trigger: `Удалить склад «${owner.name}»`,
     submit: 'Удалить склад',
     pending: 'Удаляем…',
-    success: 'Склад удалён.',
+    success: 'Склад удалён',
   },
   invite: {
     trigger: `Пригласить пользователя в склад «${owner.name}»`,
@@ -309,9 +309,11 @@ function actionStory(action: Action, state: State = 'open'): Story {
         }
       } else {
         await waitFor(() => expect(page.queryByRole('dialog')).toBeNull());
-        await expect(
-          await canvas.findByText(success, { exact: false }),
-        ).toBeVisible();
+        await waitFor(async () =>
+          expect(
+            await canvas.findByText(success, { exact: false }),
+          ).toBeVisible(),
+        );
         const expectedFocus =
           action === 'delete'
             ? canvas.getByRole('button', { name: 'Создать склад' })
@@ -324,11 +326,12 @@ function actionStory(action: Action, state: State = 'open'): Story {
         await waitFor(() => expect(expectedFocus).toHaveFocus());
         await pause();
         const dismiss = canvas.getByRole('button', {
-          name: 'Скрыть уведомление',
+          name: 'Закрыть уведомление',
         });
-        await userEvent.click(dismiss);
-        await expect(dismiss).not.toBeInTheDocument();
-        await expect(expectedFocus).toHaveFocus();
+        dismiss.focus();
+        await userEvent.keyboard('{Enter}');
+        await waitFor(() => expect(dismiss).not.toBeInTheDocument());
+        await waitFor(() => expect(expectedFocus).toHaveFocus());
       }
     },
   };

@@ -3,8 +3,15 @@
 import Link from 'next/link';
 import { useEffect } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
+import { Button } from '@/shared/ui/button';
+import { Input } from '@/shared/ui/input';
 import { getErrorMessage, useRegister } from '../model';
-import { authButton, authInput, authLink, emailPattern } from './auth-controls';
+import {
+  AuthField,
+  AuthFormError,
+  authLink,
+  emailPattern,
+} from './auth-controls';
 
 type FormValues = {
   name: string;
@@ -67,19 +74,14 @@ export function RegisterForm({
         </p>
       </div>
 
-      {errorMessage && (
-        <p role="alert" className="text-sm text-destructive">
-          {errorMessage}
-        </p>
-      )}
+      <AuthFormError>{errorMessage}</AuthFormError>
 
-      <label className="flex flex-col gap-2 text-sm leading-none font-medium">
-        Имя
-        <input
+      <AuthField id="name" label="Имя" error={errors.name?.message}>
+        <Input
+          id="name"
           type="text"
           autoComplete="name"
           placeholder="Иван Иванов"
-          className={authInput}
           aria-invalid={Boolean(errors.name)}
           aria-describedby={errors.name ? 'name-error' : undefined}
           {...register('name', {
@@ -88,24 +90,14 @@ export function RegisterForm({
             maxLength: { value: 80, message: 'Имя от 2 до 80 символов' },
           })}
         />
-        {errors.name && (
-          <span
-            id="name-error"
-            role="alert"
-            className="text-xs text-destructive"
-          >
-            {errors.name.message}
-          </span>
-        )}
-      </label>
+      </AuthField>
 
-      <label className="flex flex-col gap-2 text-sm leading-none font-medium">
-        Email
-        <input
+      <AuthField id="email" label="Email" error={errors.email?.message}>
+        <Input
+          id="email"
           type="email"
           autoComplete="email"
           placeholder="name@example.com"
-          className={authInput}
           aria-invalid={Boolean(errors.email)}
           aria-describedby={errors.email ? 'email-error' : undefined}
           {...register('email', {
@@ -113,20 +105,11 @@ export function RegisterForm({
             pattern: emailPattern,
           })}
         />
-        {errors.email && (
-          <span
-            id="email-error"
-            role="alert"
-            className="text-xs text-destructive"
-          >
-            {errors.email.message}
-          </span>
-        )}
-      </label>
+      </AuthField>
 
-      <button type="submit" disabled={isPending} className={authButton}>
+      <Button type="submit" disabled={isPending} className="w-full">
         {isPending ? 'Создаём аккаунт…' : 'Зарегистрироваться'}
-      </button>
+      </Button>
 
       <p className="text-center text-sm leading-none font-medium text-muted-foreground">
         Уже есть аккаунт?{' '}
