@@ -22,7 +22,7 @@ function Toaster(props: ToasterProps) {
         },
       }}
       icons={{
-        success: <CircleCheckIcon className="size-5 text-green-600" />,
+        success: <CircleCheckIcon className="size-5 text-success-icon" />,
         info: <InfoIcon className="size-5" />,
         warning: <TriangleAlertIcon className="size-5" />,
         error: <OctagonXIcon className="size-5 text-destructive" />,
