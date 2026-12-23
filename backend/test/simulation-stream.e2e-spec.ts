@@ -1272,6 +1272,26 @@ describe('Simulation stream', () => {
         );
         await sleep(60);
       }
+      // The random rounds send pause with resume and breakdown with recovery
+      // concurrently, so the run can end paused, or with robot a broken on the
+      // only pickup cell, where it blocks every other robot. Bring both back to
+      // a known working state and wait for real movement so the replay below
+      // has something to check.
+      await owner.send('post', `/simulation-runs/${runId}/pause`);
+      await owner.send('post', `/simulation-runs/${runId}/resume`).expect(200);
+      await owner.send('post', `${robotPath}/breakdown`);
+      await owner.send('post', `${robotPath}/recovery`).expect(202);
+      const resumedAt = stream.messages.length;
+      await vi.waitFor(
+        () => {
+          const ticks = new Set(
+            stream.messages.slice(resumedAt).map(({ tick }) => tick),
+          );
+          expect(ticks.size).toBeGreaterThanOrEqual(5);
+          expect(stream.messages.length).toBeGreaterThan(10);
+        },
+        { timeout: 20_000, interval: 20 },
+      );
       await owner.send('post', `/simulation-runs/${runId}/stop`).expect(200);
       await sleep(100);
       await flush(stream);
@@ -1284,7 +1304,7 @@ describe('Simulation stream', () => {
       expect(stream.messages.at(-1)?.tick).toBeLessThanOrEqual(
         Number(run.currentTick),
       );
-    });
+    }, 30_000);
 
     it('does not slow down for its audience', async () => {
       const clients = await Promise.all(
