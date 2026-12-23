@@ -62,7 +62,8 @@ pnpm format:check                           # Prettier по всему репо�
   кавычки, trailing commas, 2 пробела; `.editorconfig`: LF, UTF-8. Не форматируй
   вручную — запускай `pnpm format`.
 - ESLint (общие правила обеих частей): `curly` всегда, пустая строка перед `if` и
-  `return`, `===`, `const` вместо `let`, без `var`/`debugger`; `console.log`
+  `return` и после блока импортов, стрелочные функции без лишнего `{ return … }`
+  (`arrow-body-style`), `===`, `const` вместо `let`, без `var`/`debugger`; `console.log`
   запрещён (допустимы `console.warn`/`console.error`).
 - Строгий TypeScript. Не используй `any`, `@ts-ignore`, `eslint-disable` ради
   прохождения проверок; сначала исправь причину.
