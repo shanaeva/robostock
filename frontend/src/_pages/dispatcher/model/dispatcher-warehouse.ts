@@ -1,13 +1,22 @@
 import { WarehouseApiError, type WarehouseDetails } from '@/entities/warehouse';
-import { cellKey, type SceneObject } from '@/entities/warehouse-editor';
+import {
+  cellKey,
+  neighboringStations,
+  OPPOSITE_SIDE,
+  stationElement,
+  type ChargingStation,
+  type GridCell,
+  type SceneObject,
+} from '@/entities/warehouse-editor';
 
 export function dispatcherWarehouse(warehouse: WarehouseDetails) {
   const objects: SceneObject[] = [];
   const robots: SceneObject[] = [];
+  const stations = new Map<string, ChargingStation>();
   const occupied = new Set<string>();
   const ids = new Set<string>();
 
-  function add(item: SceneObject) {
+  function reserve(item: GridCell & { id: string }) {
     const key = cellKey(item);
 
     if (
@@ -24,11 +33,12 @@ export function dispatcherWarehouse(warehouse: WarehouseDetails) {
     ids.add(item.id);
     occupied.add(key);
 
-    if (item.kind === 'robot') {
-      robots.push(item);
-    } else {
-      objects.push(item);
-    }
+    return key;
+  }
+
+  function add(item: SceneObject) {
+    reserve(item);
+    objects.push(item);
   }
 
   for (const { id, x, y, quarterTurns } of warehouse.obstacles) {
@@ -38,10 +48,38 @@ export function dispatcherWarehouse(warehouse: WarehouseDetails) {
     add({ id, column: x, row: y, kind, quarterTurns });
   }
   for (const { id, x, y, name, direction } of warehouse.stations) {
-    add({ id, column: x, row: y, kind: 'charger', name, facing: direction });
+    const station: ChargingStation = {
+      id,
+      column: x,
+      row: y,
+      kind: 'charger',
+      name,
+      facing: direction,
+      robots: {},
+    };
+    stations.set(reserve(station), station);
   }
   for (const { id, x, y, name } of warehouse.robots) {
-    add({ id, column: x, row: y, kind: 'robot', name, state: 'idle' });
+    const robot: SceneObject = {
+      id,
+      column: x,
+      row: y,
+      kind: 'robot',
+      name,
+      state: 'idle',
+    };
+    reserve(robot);
+    const neighbor = neighboringStations(stations, robot)[0];
+
+    if (neighbor) {
+      const { station, side } = neighbor;
+      station.robots[side] = { id, name, state: robot.state };
+      robot.contactSide = OPPOSITE_SIDE[side];
+    }
+    robots.push(robot);
+  }
+  for (const station of stations.values()) {
+    objects.push(stationElement(station));
   }
 
   return {
