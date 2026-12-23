@@ -34,6 +34,10 @@
   `rounded-control border bg-card`, заменить на `Card`.
 - `warehouse-list-controls.tsx`: `<label className="sr-only">` для поиска заменить
   на `FieldLabel`.
+- Кнопки в состоянии загрузки: сейчас текст с многоточием («Сохраняем…»,
+  «Входим…»), в макете перед текстом спиннер (`Spinner` с
+  `data-icon="inline-start"`). Найти все такие кнопки (`grep "…"` по
+  `isPending`/`isSubmitting`) и перевести на `Spinner` + текст без многоточия.
 - `RotationHint.tsx`, `ObjectContextMenu.tsx`: проверить, есть ли подходящие
   компоненты (Tooltip, DropdownMenu). Пока не смотрели.
 - Подпись «Тестовый режим» и плашки в `warehouses-content.tsx`: проверить после

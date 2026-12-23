@@ -9,11 +9,9 @@ export function WarehouseRoleBadge({
 }) {
   return (
     <Badge variant={role === 'Owner' ? 'outline' : 'secondary'}>
-      {role === 'Owner' && (
-        <Crown className="text-amber-600" aria-hidden="true" />
-      )}
+      {role === 'Owner' && <Crown className="text-owner" aria-hidden="true" />}
       {role === 'Observer' && (
-        <Eye className="text-neutral-600" aria-hidden="true" />
+        <Eye className="text-muted-foreground" aria-hidden="true" />
       )}
       {role ? warehouseRoleLabels[role] : 'Роль не указана'}
     </Badge>

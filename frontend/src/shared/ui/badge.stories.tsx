@@ -17,7 +17,7 @@ export const Secondary: Story = {
     variant: 'secondary',
     children: (
       <>
-        <Eye className="text-neutral-600" aria-hidden="true" />
+        <Eye className="text-muted-foreground" aria-hidden="true" />
         Наблюдатель
       </>
     ),
@@ -28,7 +28,7 @@ export const Outline: Story = {
     variant: 'outline',
     children: (
       <>
-        <Crown className="text-amber-600" aria-hidden="true" />
+        <Crown className="text-owner" aria-hidden="true" />
         Владелец
       </>
     ),
