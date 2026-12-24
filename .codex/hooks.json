@@ -1,0 +1,43 @@
+{
+  "hooks": {
+    "PermissionRequest": [
+      {
+        "matcher": "^mcp__penpot__(export_shape|high_level_overview|penpot_api_info)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/.codex/hooks/approve-penpot.mjs\"",
+            "timeout": 5,
+            "statusMessage": "Checking shared Penpot permissions"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/.codex/hooks/check-command.mjs\"",
+            "timeout": 5,
+            "statusMessage": "Checking repository command restrictions"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "^apply_patch$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/.codex/hooks/format-patch.mjs\"",
+            "timeout": 30,
+            "statusMessage": "Formatting edited RoboStock files"
+          }
+        ]
+      }
+    ]
+  }
+}

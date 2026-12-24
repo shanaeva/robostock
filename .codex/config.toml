@@ -1,0 +1,37 @@
+# Shared RoboStock defaults. Personal Codex settings stay in ~/.codex/config.toml.
+# Legacy sandbox_mode settings or --sandbox override permission profiles.
+default_permissions = "robostock-edit"
+approval_policy = "on-request"
+
+[permissions.robostock-edit]
+extends = ":workspace"
+
+[permissions.robostock-edit.filesystem]
+glob_scan_max_depth = 8
+
+[permissions.robostock-edit.filesystem.":workspace_roots"]
+".env" = "deny"
+"**/.env" = "deny"
+"**/.env.local" = "deny"
+"**/.env.test" = "deny"
+"**/.env.development" = "deny"
+"**/.env.production" = "deny"
+"**/.env.staging" = "deny"
+"**/.env.*.local" = "deny"
+"backend/src/generated" = "read"
+"frontend/public/mockServiceWorker.js" = "read"
+"pnpm-lock.yaml" = "read"
+
+[permissions.robostock-review]
+extends = "robostock-edit"
+
+[permissions.robostock-review.filesystem.":workspace_roots"]
+"." = "read"
+
+[[skills.config]]
+path = "skills/draft-pr"
+enabled = true
+
+[[skills.config]]
+path = "skills/frontend-design"
+enabled = true
