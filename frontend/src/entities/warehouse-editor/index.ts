@@ -42,3 +42,4 @@ export type {
   HitTest,
 } from './model/types';
 export { createSceneElement, resolveDimension, sameCell } from './model/utils';
+export { CELL_SIZE, WALL_OUTSET } from './ui/constants';

@@ -48,10 +48,14 @@ function WarehouseEditorSession({ warehouseId }: { warehouseId: string }) {
     select: editorSnapshot,
     retry: false,
     staleTime: Infinity,
+    refetchOnMount: 'always',
     gcTime: 0,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });
+  // The editor initializes its local layout only once per session.
+  const snapshot =
+    query.isFetchedAfterMount && query.isSuccess ? query.data : undefined;
 
   return (
     <div
@@ -84,13 +88,12 @@ function WarehouseEditorSession({ warehouseId }: { warehouseId: string }) {
             </Link>
           </Button>
           <h1 className="min-w-0 max-w-full text-lg font-semibold [overflow-wrap:anywhere] sm:border-l sm:border-border sm:pl-3">
-            {query.data?.warehouse.name ?? 'Редактор склада'}
+            {snapshot?.warehouse.name ?? 'Редактор склада'}
           </h1>
-          {query.data && (
+          {snapshot && (
             <>
               <span className="rounded-full border border-border px-2 text-xs whitespace-nowrap">
-                {query.data.warehouse.width} × {query.data.warehouse.height}{' '}
-                клеток
+                {snapshot.warehouse.width} × {snapshot.warehouse.height} клеток
               </span>
               <p
                 role="status"
@@ -132,16 +135,16 @@ function WarehouseEditorSession({ warehouseId }: { warehouseId: string }) {
             </Button>
           </div>
         )}
-        {!query.isError && query.data && (
+        {snapshot && (
           <WarehouseEditor
             key={warehouseId}
-            columns={query.data.warehouse.width}
-            rows={query.data.warehouse.height}
-            initialLayout={query.data.layout}
+            columns={snapshot.warehouse.width}
+            rows={snapshot.warehouse.height}
+            initialLayout={snapshot.layout}
             onCommit={saving.enqueue}
           />
         )}
-        {!query.isError && !query.data && (
+        {!query.isError && !snapshot && (
           <p
             role="status"
             className="flex min-h-64 items-center justify-center gap-2 rounded-surface border border-border bg-card p-6 text-sm text-muted-foreground"

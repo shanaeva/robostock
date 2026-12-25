@@ -6,7 +6,11 @@ export {
   getWarehouseErrorMessage,
   getHttpErrorMessage,
 } from './api/errors';
-export { useWarehouses, warehousesQueryKey } from './api/queries';
+export {
+  useWarehouseDetails,
+  useWarehouses,
+  warehousesQueryKey,
+} from './api/queries';
 export { defaultWarehouseListParams } from './api/types';
 export type { WarehouseDataSource, WarehouseListParams } from './api/types';
 export { warehouseNameSchema, warehouseCreateSchema } from './model/schemas';
