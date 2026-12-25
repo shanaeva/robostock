@@ -1,0 +1,1 @@
+ALTER TYPE "TransportTaskStatus" ADD VALUE 'CANCELLED';

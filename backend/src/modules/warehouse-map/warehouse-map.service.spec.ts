@@ -21,6 +21,7 @@ const OTHER_USER_ID = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 const OBSTACLE_ID = '11111111-1111-4111-8111-111111111111';
 const STATION_ID = '22222222-2222-4222-8222-222222222222';
 const ROBOT_ID = '33333333-3333-4333-8333-333333333333';
+const PLATFORM_ID = '77777777-7777-4777-8777-777777777777';
 const SECOND_STATION_ID = '44444444-4444-4444-8444-444444444444';
 const MISSING_ID = '99999999-9999-4999-8999-999999999999';
 
@@ -73,6 +74,8 @@ const move = (
 function createStorageMock() {
   const transaction = {
     loadWarehouseMap: vi.fn<WarehouseMapTransaction['loadWarehouseMap']>(),
+    hasActiveSimulation:
+      vi.fn<WarehouseMapTransaction['hasActiveSimulation']>(),
     applyOperations: vi.fn<WarehouseMapTransaction['applyOperations']>(),
     touchWarehouse: vi.fn<WarehouseMapTransaction['touchWarehouse']>(),
   };
@@ -113,6 +116,7 @@ describe('WarehouseMapService', () => {
   beforeEach(async () => {
     mock = createStorageMock();
     mock.transaction.loadWarehouseMap.mockResolvedValue(warehouse);
+    mock.transaction.hasActiveSimulation.mockResolvedValue(false);
     mock.transaction.applyOperations.mockResolvedValue();
     mock.transaction.touchWarehouse.mockResolvedValue();
     testingModule = await Test.createTestingModule({
@@ -241,6 +245,31 @@ describe('WarehouseMapService', () => {
       await expect(
         applyAs(OTHER_USER_ID, [createObstacle(-1, -1)]),
       ).rejects.toThrow('Склад не найден.');
+      expect(mock.transaction.hasActiveSimulation).not.toHaveBeenCalled();
+    });
+
+    it('rejects every change with 409 during an active simulation', async () => {
+      mock.transaction.hasActiveSimulation.mockResolvedValue(true);
+
+      await expect(apply([createObstacle(-1, -1)])).rejects.toMatchObject({
+        status: 409,
+        message:
+          'Склад нельзя изменить, пока идёт симуляция. Сначала остановите её.',
+      });
+      expect(mock.transaction.hasActiveSimulation).toHaveBeenCalledWith(
+        WAREHOUSE_ID,
+      );
+      expectNoWrites();
+    });
+
+    it('checks for a simulation only after the warehouse is locked', async () => {
+      await apply([createObstacle(5, 5)]);
+
+      const [lockOrder] =
+        mock.transaction.loadWarehouseMap.mock.invocationCallOrder;
+      const [checkOrder] =
+        mock.transaction.hasActiveSimulation.mock.invocationCallOrder;
+      expect(lockOrder).toBeLessThan(checkOrder ?? 0);
     });
   });
 
@@ -336,7 +365,70 @@ describe('WarehouseMapService', () => {
       });
     });
 
-    it('rejects a no-op batch on an invalid map without writing', async () => {
+    it('names the batch change that deletes a robot with a task', async () => {
+      mock.transaction.loadWarehouseMap.mockResolvedValue({
+        ...warehouse,
+        objects: warehouse.objects.map((object) => ({
+          ...object,
+          hasUnfinishedTask: object.id === ROBOT_ID,
+        })),
+      });
+
+      await expect(apply([remove('robot', ROBOT_ID)])).rejects.toMatchObject({
+        status: 422,
+        message:
+          'Change 0: Robot cannot be deleted while it has an unfinished task',
+      });
+      expectNoWrites();
+    });
+
+    it.each<[string, ObjectChange, string]>([
+      [
+        'places an object on a reserved cell',
+        move('obstacle', OBSTACLE_ID, 7, 7),
+        'Cell is reserved by an unfinished task',
+      ],
+      [
+        'moves a busy platform',
+        {
+          type: 'move',
+          objectType: 'receiving',
+          objectId: PLATFORM_ID,
+          x: 10,
+          y: 10,
+        },
+        'Platform cannot be moved while it has an unfinished task',
+      ],
+      [
+        'deletes a platform with tasks',
+        { type: 'delete', objectType: 'receiving', objectId: PLATFORM_ID },
+        'Platform cannot be deleted while transport tasks refer to it',
+      ],
+    ])('names the batch change that %s', async (_name, change, message) => {
+      mock.transaction.loadWarehouseMap.mockResolvedValue({
+        ...warehouse,
+        reservedCells: [{ x: 7, y: 7 }],
+        objects: [
+          ...warehouse.objects,
+          {
+            id: PLATFORM_ID,
+            objectType: 'receiving',
+            x: 9,
+            y: 9,
+            hasUnfinishedTask: true,
+            hasTasks: true,
+          },
+        ],
+      });
+
+      await expect(apply([change])).rejects.toMatchObject({
+        status: 422,
+        message: `Change 0: ${message}`,
+      });
+      expectNoWrites();
+    });
+
+    it('accepts a no-op batch next to a saved robot away from stations', async () => {
       mock.transaction.loadWarehouseMap.mockResolvedValue({
         ...warehouse,
         objects: [
@@ -346,7 +438,7 @@ describe('WarehouseMapService', () => {
       });
       await expect(
         apply([move('obstacle', OBSTACLE_ID, 1, 1)]),
-      ).rejects.toBeInstanceOf(UnprocessableEntityException);
+      ).resolves.toBeUndefined();
       expectNoWrites();
     });
   });

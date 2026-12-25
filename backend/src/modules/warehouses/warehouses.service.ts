@@ -11,6 +11,14 @@ import type {
 } from './warehouses.schemas.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { Prisma } from '../../generated/prisma/client.js';
+import {
+  hasActiveRun,
+  WAREHOUSE_IN_SIMULATION,
+} from '../simulation/active-run.js';
+import {
+  lockOwnedWarehouse,
+  runWarehouseTransaction,
+} from './warehouse-transaction.js';
 
 const NOT_FOUND = 'Склад не найден.';
 
@@ -102,11 +110,16 @@ export class WarehousesService {
   }
 
   async remove(ownerId: string, id: string) {
-    try {
-      await this.prisma.warehouse.delete({ where: { id, ownerId } });
-    } catch (error) {
-      this.rethrowOwnedWriteError(error);
-    }
+    await runWarehouseTransaction(this.prisma, async (tx) => {
+      if (!(await lockOwnedWarehouse(tx, id, ownerId))) {
+        throw new NotFoundException(NOT_FOUND);
+      }
+
+      if (await hasActiveRun(tx, id)) {
+        throw new ConflictException(WAREHOUSE_IN_SIMULATION);
+      }
+      await tx.warehouse.delete({ where: { id, ownerId } });
+    });
   }
 
   private rethrowOwnedWriteError(error: unknown): never {

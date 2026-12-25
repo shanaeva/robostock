@@ -1,11 +1,12 @@
-import {
-  ConflictException,
-  Inject,
-  Injectable,
-  ServiceUnavailableException,
-} from '@nestjs/common';
+import { ConflictException, Inject, Injectable } from '@nestjs/common';
 import { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { hasActiveRun } from '../simulation/active-run.js';
+import { loadReservedCells } from '../transport-tasks/reserved-cells.js';
+import {
+  lockOwnedWarehouse,
+  runWarehouseTransaction,
+} from '../warehouses/warehouse-transaction.js';
 import type { ObjectChange, ObjectOperation } from './warehouse-map.schemas.js';
 import type {
   WarehouseMapStorage,
@@ -13,31 +14,7 @@ import type {
 } from './warehouse-map.service.js';
 import type { WarehouseMapState } from './warehouse-map.validator.js';
 
-// 400 sequential statements can exceed Prisma's 5 s default.
-const TRANSACTION_OPTIONS = { timeout: 10_000, maxWait: 2_000 } as const;
-
 type MoveObjectChange = Extract<ObjectChange, { type: 'move' }>;
-
-interface WarehouseRow {
-  width: number;
-  height: number;
-}
-
-// P2028: no free connection within maxWait, or the transaction expired.
-// 55P03: lock_timeout. Nothing was committed, so the request can be retried.
-function isBusyError(error: unknown): boolean {
-  if (!(error instanceof Prisma.PrismaClientKnownRequestError)) {
-    return false;
-  }
-
-  if (error.code === 'P2028') {
-    return true;
-  }
-  const meta = error.meta as
-    { driverAdapterError?: { cause?: { originalCode?: unknown } } } | undefined;
-
-  return meta?.driverAdapterError?.cause?.originalCode === '55P03';
-}
 
 class PrismaWarehouseMapTransaction implements WarehouseMapTransaction {
   constructor(private readonly tx: Prisma.TransactionClient) {}
@@ -46,23 +23,7 @@ class PrismaWarehouseMapTransaction implements WarehouseMapTransaction {
     warehouseId: string,
     ownerId: string,
   ): Promise<WarehouseMapState | null> {
-    // Must stay below the pg driver's 5 s query_timeout, which would otherwise
-    // abort the wait on the client side with a generic error.
-    await this.tx.$executeRaw`SET LOCAL lock_timeout = '3s'`;
-
-    // Every map edit locks the warehouse row first. Cell occupancy spans four
-    // tables, which no unique constraint can cover, so edits of one warehouse
-    // are serialized here. The default READ COMMITTED isolation is required:
-    // statements after the lock must see what the previous holder committed.
-    // NO KEY UPDATE still conflicts with DELETE and UPDATE of the warehouse
-    // but not with foreign-key checks of other rows. Filtering by owner keeps
-    // another user's warehouse from being locked.
-    const [warehouse] = await this.tx.$queryRaw<WarehouseRow[]>`
-      SELECT width, height
-      FROM warehouses
-      WHERE id = ${warehouseId}::uuid AND "ownerId" = ${ownerId}::uuid
-      FOR NO KEY UPDATE
-    `;
+    const warehouse = await lockOwnedWarehouse(this.tx, warehouseId, ownerId);
 
     if (!warehouse) {
       return null;
@@ -72,20 +33,55 @@ class PrismaWarehouseMapTransaction implements WarehouseMapTransaction {
     const [obstacles, stations, robots, platforms] = await Promise.all([
       this.tx.obstacle.findMany({ where, select }),
       this.tx.station.findMany({ where, select }),
-      this.tx.robot.findMany({ where, select }),
-      this.tx.platform.findMany({ where, select: { ...select, kind: true } }),
+      this.tx.robot.findMany({
+        where,
+        select: { ...select, assignedTask: { select: { id: true } } },
+      }),
+      this.tx.platform.findMany({
+        where,
+        select: {
+          ...select,
+          kind: true,
+          _count: { select: { pickupTasks: true, dropoffTasks: true } },
+        },
+      }),
     ]);
+    const reservedCells = await loadReservedCells(this.tx, warehouseId);
+    const unfinishedTasks = await this.tx.transportTask.findMany({
+      where: { warehouseId, status: { in: ['QUEUED', 'IN_PROGRESS'] } },
+      select: { pickupPlatformId: true, dropoffPlatformId: true },
+    });
+    const busyPlatforms = new Set(
+      unfinishedTasks.flatMap(({ pickupPlatformId, dropoffPlatformId }) => [
+        pickupPlatformId,
+        dropoffPlatformId,
+      ]),
+    );
 
     return {
       width: warehouse.width,
       height: warehouse.height,
+      reservedCells,
       objects: [
         ...obstacles.map((o) => ({ ...o, objectType: 'obstacle' as const })),
         ...stations.map((o) => ({ ...o, objectType: 'station' as const })),
-        ...robots.map((o) => ({ ...o, objectType: 'robot' as const })),
-        ...platforms.map(({ kind, ...o }) => ({ ...o, objectType: kind })),
+        ...robots.map(({ assignedTask, ...o }) => ({
+          ...o,
+          objectType: 'robot' as const,
+          hasUnfinishedTask: assignedTask !== null,
+        })),
+        ...platforms.map(({ kind, _count, ...o }) => ({
+          ...o,
+          objectType: kind,
+          hasUnfinishedTask: busyPlatforms.has(o.id),
+          hasTasks: _count.pickupTasks + _count.dropoffTasks > 0,
+        })),
       ],
     };
+  }
+
+  hasActiveSimulation(warehouseId: string): Promise<boolean> {
+    return hasActiveRun(this.tx, warehouseId);
   }
 
   async applyOperations(
@@ -256,9 +252,8 @@ export class PrismaWarehouseMapStorage implements WarehouseMapStorage {
     work: (transaction: WarehouseMapTransaction) => Promise<T>,
   ): Promise<T> {
     try {
-      return await this.prisma.$transaction(
-        (tx) => work(new PrismaWarehouseMapTransaction(tx)),
-        TRANSACTION_OPTIONS,
+      return await runWarehouseTransaction(this.prisma, (tx) =>
+        work(new PrismaWarehouseMapTransaction(tx)),
       );
     } catch (error) {
       if (
@@ -266,10 +261,6 @@ export class PrismaWarehouseMapStorage implements WarehouseMapStorage {
         error.code === 'P2002'
       ) {
         throw new ConflictException('Map object conflicts with existing data');
-      }
-
-      if (isBusyError(error)) {
-        throw new ServiceUnavailableException();
       }
 
       throw error;

@@ -56,13 +56,18 @@ export class WarehouseMapController {
     description:
       'Create requires a client-generated UUID in objectId; later changes can reference it in the same batch. ' +
       'Changes are applied strictly in order and either all succeed or none are saved. ' +
-      'Every robot must end up orthogonally adjacent to at least one station; the station direction does not matter. ' +
-      'Robots can move. Use moveGroup when objects exchange cells simultaneously. ' +
+      'A created robot must end up orthogonally adjacent to at least one station; the station direction does not matter. ' +
+      'Saved robots can move to any free cell. A robot left next to a station cannot lose that station. ' +
+      'A robot with an unfinished task cannot be deleted. Use moveGroup when objects exchange cells simultaneously. ' +
       'rotate sets an absolute station direction or quarterTurns (0..3) for obstacles/platforms. ' +
       'A station cannot be deleted while a robot is adjacent to it. The 400-operation limit includes each moveGroup member.',
   })
   @ApiNoContentResponse({ description: 'The batch was applied' })
-  @ApiConflictResponse({ standardSchema: apiErrorSchema })
+  @ApiConflictResponse({
+    description:
+      'The warehouse has an active simulation, or an object ID already exists',
+    standardSchema: apiErrorSchema,
+  })
   @ApiBadRequestResponse({ standardSchema: apiErrorSchema })
   @ApiUnauthorizedResponse({ standardSchema: apiErrorSchema })
   @ApiForbiddenResponse({
