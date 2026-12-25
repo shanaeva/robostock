@@ -1,0 +1,11 @@
+# Command-prefix safeguards, not a replacement for the filesystem sandbox.
+prefix_rule(pattern = ["pnpm", "exec", "prettier", "--check"], decision = "allow")
+prefix_rule(pattern = ["pnpm", "format:check"], decision = "allow")
+prefix_rule(pattern = ["pnpm", "--filter", "frontend", ["lint", "fsd:check", "test"]], decision = "allow")
+prefix_rule(pattern = ["pnpm", "--filter", "backend", ["lint", "typecheck", "test"]], decision = "allow")
+prefix_rule(pattern = ["git", "push"], decision = "forbidden", justification = "Publish only in a separately authorized workflow.", match = ["git push origin main"])
+prefix_rule(pattern = ["git", "reset", "--hard"], decision = "forbidden", justification = "Preserve local work; use a reviewed non-destructive alternative.", match = ["git reset --hard HEAD"])
+prefix_rule(pattern = ["git", "commit", "--no-verify"], decision = "forbidden", justification = "Repository hooks must run.")
+prefix_rule(pattern = ["git", "commit", "-n"], decision = "forbidden", justification = "Repository hooks must run.")
+prefix_rule(pattern = ["docker", "compose", "down", "-v"], decision = "forbidden", justification = "Preserve database volumes.")
+prefix_rule(pattern = ["docker", "compose", "down", "--volumes"], decision = "forbidden", justification = "Preserve database volumes.")

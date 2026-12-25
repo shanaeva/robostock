@@ -62,7 +62,8 @@ pnpm format:check                           # Prettier по всему репо�
   кавычки, trailing commas, 2 пробела; `.editorconfig`: LF, UTF-8. Не форматируй
   вручную — запускай `pnpm format`.
 - ESLint (общие правила обеих частей): `curly` всегда, пустая строка перед `if` и
-  `return`, `===`, `const` вместо `let`, без `var`/`debugger`; `console.log`
+  `return` и после блока импортов, стрелочные функции без лишнего `{ return … }`
+  (`arrow-body-style`), `===`, `const` вместо `let`, без `var`/`debugger`; `console.log`
   запрещён (допустимы `console.warn`/`console.error`).
 - Строгий TypeScript. Не используй `any`, `@ts-ignore`, `eslint-disable` ради
   прохождения проверок; сначала исправь причину.
@@ -112,7 +113,9 @@ pnpm format:check                           # Prettier по всему репо�
 Макеты лежат в файле Penpot «Main» (страницы Components, Auth, Warehouses,
 Warehouse editor). Подключены библиотеки: shadcn/ui for Penpot, Lucide-icons,
 tailwind-kit, Color palette kit. Работа с Penpot MCP — скилл `penpot-design`
-(`.claude/skills/penpot-design`, копия в `.agents/skills/penpot-design`).
+Подключение Penpot MCP — по [инструкции Penpot](https://help.penpot.app/mcp/).
+Токен Penpot личный: храни его только в локальной конфигурации, не коммить в
+репозиторий.
 
 - Сначала ищи готовый компонент в shadcn, затем в локальных (страница Components:
   `Field`, `Badge / with icon`, `Icon tile`, `Top navigation`). Кнопки, поля,
@@ -129,6 +132,15 @@ tailwind-kit, Color palette kit. Работа с Penpot MCP — скилл `penp
   скрыть, заменить через `swapComponent` или положить рядом); слои между
   страницами не переносятся; `waitForLayoutUpdate` уходит в таймаут;
   `export_shape` вызывай по одному; для MCP нужен `sessionId` сессии с файлом «Main».
+
+## Скилы и агенты
+
+Скилы лежат в `.claude/skills/` и в `.agents/skills/`
+
+- `shadcn` — компоненты UI; `penpot-design` — макеты (см. раздел выше).
+- Агент `api-contract-checker` (`.claude/agents/`) только читает: проверяет
+  синхронность контракта в backend Zod-схемах, frontend и `docs/API.md`. Запускай
+  после изменения эндпоинта, схемы, кода ошибки или статуса.
 
 ## Документация и известные пробелы
 

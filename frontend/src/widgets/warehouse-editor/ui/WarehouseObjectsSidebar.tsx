@@ -4,6 +4,7 @@ import { Move, RotateCw } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import type { ComponentProps } from 'react';
 import type { EditorTool } from '../model/types';
+
 type PaletteDragHandlers = ComponentProps<typeof WarehouseObjectsPalette>;
 
 const TOOLS = [

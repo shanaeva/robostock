@@ -7,6 +7,55 @@
       }
     }
   },
+  "permissions": {
+    "allow": [
+      "mcp__penpot__export_shape",
+      "mcp__penpot__high_level_overview",
+      "mcp__penpot__penpot_api_info",
+      "Bash(pnpm exec prettier --check *)",
+      "Bash(pnpm format:check)",
+      "Bash(pnpm --filter frontend lint)",
+      "Bash(pnpm --filter frontend fsd:check)",
+      "Bash(pnpm --filter frontend test)",
+      "Bash(pnpm --filter backend lint)",
+      "Bash(pnpm --filter backend typecheck)",
+      "Bash(pnpm --filter backend test)"
+    ],
+    "deny": [
+      "Read(**/.env)",
+      "Read(**/.env.local)",
+      "Read(**/.env.test)",
+      "Read(**/.env.development)",
+      "Read(**/.env.production)",
+      "Read(**/.env.staging)",
+      "Read(**/.env.*.local)",
+      "Edit(./backend/src/generated/**)",
+      "Edit(./frontend/public/mockServiceWorker.js)",
+      "Edit(./pnpm-lock.yaml)",
+      "Bash(git push *)",
+      "Bash(git * push *)",
+      "Bash(git reset --hard *)",
+      "Bash(docker compose down -v*)",
+      "Bash(docker compose *down *-v*)",
+      "Bash(docker compose *down *--volumes*)",
+      "Bash(*--no-verify*)",
+      "Bash(git commit -n*)",
+      "Bash(git commit * -n*)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "jq -j '.tool_input.file_path, \"\\u0000\"' | xargs -0 -I{} pnpm exec prettier --write --ignore-unknown --log-level silent {} || true"
+          }
+        ]
+      }
+    ]
+  },
   "enabledPlugins": {
     "frontend-design@claude-plugins-official": true
   }
