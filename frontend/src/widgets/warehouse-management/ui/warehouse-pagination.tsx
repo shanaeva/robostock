@@ -25,11 +25,11 @@ export function WarehousePagination({
         {result &&
           `Всего: ${result.total}. Страница ${result.page} из ${pages}`}
       </span>
-      <div className="flex items-center gap-2">
+      <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
         <label htmlFor="warehouse-page-size" className="sr-only">
           Строк
         </label>
-        <div className="w-32 shrink-0">
+        <div className="basis-full sm:w-32 sm:shrink-0 sm:basis-auto">
           <NativeSelect
             id="warehouse-page-size"
             value={limit}
@@ -45,6 +45,7 @@ export function WarehousePagination({
             <Button
               variant="outline"
               size="sm"
+              className="flex-1 sm:flex-none"
               disabled={isFetching || result.page <= 1}
               onClick={() => onPageChange(result.page - 1)}
             >
@@ -53,6 +54,7 @@ export function WarehousePagination({
             <Button
               variant="outline"
               size="sm"
+              className="flex-1 sm:flex-none"
               disabled={isFetching || result.page >= pages}
               onClick={() => onPageChange(result.page + 1)}
             >

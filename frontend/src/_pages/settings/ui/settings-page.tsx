@@ -228,9 +228,11 @@ function UpdateEmailForm({
           <div className="grid gap-4 p-5 sm:px-6">
             <Alert variant="info" role="status">
               <AlertDescription>
-                Код отправлен на{' '}
-                <strong className="font-semibold">{targetEmail}</strong>.
-                Введите его для подтверждения.
+                <p>
+                  Код отправлен на{' '}
+                  <strong className="font-semibold">{targetEmail}</strong>.
+                  Введите его для подтверждения.
+                </p>
               </AlertDescription>
             </Alert>
             <SettingsField
@@ -275,8 +277,10 @@ function UpdateEmailForm({
           <div className="grid gap-4 p-5 sm:px-6">
             <Alert variant="info" role="status">
               <AlertDescription>
-                Введите пароль для подтверждения смены email на{' '}
-                <strong className="font-semibold">{targetEmail}</strong>.
+                <p>
+                  Введите пароль для подтверждения смены email на{' '}
+                  <strong className="font-semibold">{targetEmail}</strong>.
+                </p>
               </AlertDescription>
             </Alert>
             <SettingsField
