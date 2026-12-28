@@ -54,7 +54,7 @@ pnpm format:check
   Создавай только нужные; пустые папки и `_app` не заводи.
 - `src/app` — только маршруты, layout, метаданные, разбор `params`/`searchParams`,
   провайдеры (`app/providers.tsx`). Маршрут реэкспортирует экран:
-  `export { HomePage as default } from '@/_pages/home';`. Логику и UI сюда не клади.
+  `export { ProfilePage as default } from '@/_pages/profile';`. Логику и UI сюда не клади.
   Исключение, которое уже есть: `app/warehouses/warehouses-route.tsx` и
   `app/mocks/browser.ts` (запуск MSW на границе маршрута).
 - В `shared` — код без предметной логики: `shared/api` (HTTP-транспорт),
