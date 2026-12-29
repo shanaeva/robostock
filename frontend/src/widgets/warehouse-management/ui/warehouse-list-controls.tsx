@@ -1,9 +1,7 @@
 import { Search } from 'lucide-react';
 import { Input } from '@/shared/ui/input';
+import { NativeSelect, NativeSelectOption } from '@/shared/ui/native-select';
 import type { WarehouseListParams } from '@/entities/warehouse';
-
-const selectClassName =
-  'h-9 w-full min-w-0 rounded-field border border-input bg-card px-2 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-ring';
 
 export function WarehouseListControls({
   params,
@@ -13,7 +11,7 @@ export function WarehouseListControls({
   onChange: (patch: Partial<WarehouseListParams>) => void;
 }) {
   return (
-    <div className="flex flex-col gap-3 p-4 sm:p-5 lg:flex-row lg:items-end">
+    <div className="flex flex-col gap-3 p-4 sm:p-5 lg:flex-row lg:items-center">
       <div className="relative min-w-0 flex-1">
         <label htmlFor="warehouse-search" className="sr-only">
           Поиск по названию склада
@@ -31,12 +29,13 @@ export function WarehouseListControls({
           onChange={(event) => onChange({ search: event.target.value })}
         />
       </div>
-      <div className="grid grid-cols-2 items-end gap-3 sm:grid-cols-3">
-        <label className="flex min-w-0 flex-col gap-1 text-xs text-muted-foreground">
-          Сортировать по
-          <select
-            aria-label="Поле сортировки"
-            className={selectClassName}
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <div className="sm:w-56">
+          <label htmlFor="warehouse-sort-by" className="sr-only">
+            Сортировка
+          </label>
+          <NativeSelect
+            id="warehouse-sort-by"
             value={params.sortBy}
             onChange={(event) =>
               onChange({
@@ -44,16 +43,23 @@ export function WarehouseListControls({
               })
             }
           >
-            <option value="name">Названию</option>
-            <option value="width">Ширине</option>
-            <option value="height">Высоте</option>
-          </select>
-        </label>
-        <label className="flex min-w-0 flex-col gap-1 text-xs text-muted-foreground">
-          Порядок
-          <select
-            aria-label="Направление сортировки"
-            className={selectClassName}
+            <NativeSelectOption value="name">
+              Сортировка: Название
+            </NativeSelectOption>
+            <NativeSelectOption value="width">
+              Сортировка: Ширина
+            </NativeSelectOption>
+            <NativeSelectOption value="height">
+              Сортировка: Высота
+            </NativeSelectOption>
+          </NativeSelect>
+        </div>
+        <div className="sm:w-40">
+          <label htmlFor="warehouse-sort-order" className="sr-only">
+            Порядок
+          </label>
+          <NativeSelect
+            id="warehouse-sort-order"
             value={params.sortOrder}
             onChange={(event) =>
               onChange({
@@ -62,25 +68,10 @@ export function WarehouseListControls({
               })
             }
           >
-            <option value="asc">По возрастанию</option>
-            <option value="desc">По убыванию</option>
-          </select>
-        </label>
-        <label className="flex min-w-0 flex-col gap-1 text-xs text-muted-foreground">
-          Строк на странице
-          <select
-            aria-label="Строк на странице"
-            className={selectClassName}
-            value={params.limit}
-            onChange={(event) =>
-              onChange({ limit: Number(event.target.value) })
-            }
-          >
-            <option value={20}>20</option>
-            <option value={50}>50</option>
-            <option value={100}>100</option>
-          </select>
-        </label>
+            <NativeSelectOption value="asc">По возрастанию</NativeSelectOption>
+            <NativeSelectOption value="desc">По убыванию</NativeSelectOption>
+          </NativeSelect>
+        </div>
       </div>
     </div>
   );

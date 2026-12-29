@@ -2,6 +2,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
+import { Field, FieldError, FieldLabel } from '@/shared/ui/field';
 import { DialogFooter } from '@/shared/ui/dialog';
 import {
   getWarehouseErrorMessage,
@@ -36,10 +37,8 @@ export function WarehouseNameForm({ initialName, onSubmit, onCancel }: Props) {
 
   return (
     <form onSubmit={submit} noValidate className="space-y-5">
-      <div className="space-y-2">
-        <label htmlFor="warehouse-name" className="text-sm font-medium">
-          Название склада
-        </label>
+      <Field>
+        <FieldLabel htmlFor="warehouse-name">Название склада</FieldLabel>
         <Input
           id="warehouse-name"
           autoComplete="off"
@@ -49,21 +48,11 @@ export function WarehouseNameForm({ initialName, onSubmit, onCancel }: Props) {
           readOnly={isSubmitting}
           {...register('name')}
         />
-        {errors.name && (
-          <p
-            id="warehouse-name-error"
-            role="alert"
-            className="text-sm text-destructive"
-          >
-            {errors.name.message}
-          </p>
-        )}
-      </div>
-      {errors.root && (
-        <p role="alert" className="text-sm text-destructive">
-          {errors.root.message}
-        </p>
-      )}
+        <FieldError id="warehouse-name-error">
+          {errors.name?.message}
+        </FieldError>
+      </Field>
+      <FieldError>{errors.root?.message}</FieldError>
       <DialogFooter>
         <Button variant="outline" disabled={isSubmitting} onClick={onCancel}>
           Отмена

@@ -1,5 +1,7 @@
 import type { composeStories } from '@storybook/nextjs-vite';
+import { createElement } from 'react';
 import { sb } from 'storybook/test';
+import { Toaster } from '../src/shared/ui/sonner';
 import '../src/app/styles/globals.css';
 
 sb.mock(import('../src/shared/api/client.ts'), { spy: true });
@@ -12,6 +14,10 @@ const preview = {
       description: 'Скорость воспроизведения интерактивных сценариев',
     },
   },
+  decorators: [
+    (Story) =>
+      createElement('div', null, createElement(Story), createElement(Toaster)),
+  ],
   parameters: {
     layout: 'centered',
     a11y: { test: 'error' },

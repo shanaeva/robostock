@@ -21,7 +21,7 @@
     "prestart:dev": "prisma generate",
     "prebuild": "prisma generate",
     "build": "nest build",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc -p tsconfig.build.json --noEmit && tsc -p tsconfig.json --noEmit",
     "prelint": "prisma generate --no-hints",
     "lint": "eslint . --max-warnings=0",
     "format": "prettier --ignore-path ../.prettierignore --write ..",

@@ -89,7 +89,7 @@ src/
 экран через публичный API, например:
 
 ```tsx
-export { HomePage as default } from '@/_pages/home';
+export { ProfilePage as default } from '@/_pages/profile';
 ```
 
 В `app` остаются маршруты, метаданные, разбор параметров маршрута и `searchParams`,

@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { WarehousesPage } from '@/_pages/warehouses';
+import { Alert, AlertDescription } from '@/shared/ui/alert';
+import { Spinner } from '@/shared/ui/spinner';
 import {
   warehouseDataSourceMode,
   warehouseMocksEnabled,
@@ -58,12 +60,15 @@ export function WarehousesRoute() {
       <main lang="ru" className="mx-auto w-full max-w-6xl p-6 text-foreground">
         <h1 className="text-2xl font-semibold">Мои склады</h1>
         {error ? (
-          <p role="alert" className="mt-4 text-destructive">
-            {error}
-          </p>
+          <Alert variant="destructive" className="mt-4">
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
         ) : (
-          <p role="status" className="mt-4">
-            Загружаем склады…
+          <p
+            role="status"
+            className="mt-4 flex items-center gap-2 text-sm text-muted-foreground"
+          >
+            <Spinner /> Загружаем склады…
           </p>
         )}
       </main>

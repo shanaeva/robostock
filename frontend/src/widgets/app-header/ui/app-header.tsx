@@ -3,6 +3,8 @@ import { Box, User } from 'lucide-react';
 import Link from 'next/link';
 import { useGetMe } from '@/entities/user';
 import { Button } from '@/shared/ui/button';
+import { Badge } from '@/shared/ui/badge';
+
 export function AppHeader({ demoOwner = false }: { demoOwner?: boolean }) {
   const { data: meData } = useGetMe();
 
@@ -26,10 +28,11 @@ export function AppHeader({ demoOwner = false }: { demoOwner?: boolean }) {
         </Link>
         <div className="ml-auto flex items-center gap-3">
           {demoOwner && (
-            <span
+            <Badge
+              variant="secondary"
               tabIndex={0}
               aria-describedby="warehouse-test-mode-note"
-              className="group relative rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              className="group relative overflow-visible"
             >
               Тестовый режим
               <span
@@ -39,7 +42,7 @@ export function AppHeader({ demoOwner = false }: { demoOwner?: boolean }) {
               >
                 Реальные права пока не подключены
               </span>
-            </span>
+            </Badge>
           )}
           {meData?.user && (
             <Button variant="outline" size="sm" asChild>
