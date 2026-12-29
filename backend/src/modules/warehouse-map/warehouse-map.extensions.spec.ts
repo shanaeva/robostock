@@ -125,14 +125,13 @@ describe('extended map validation', () => {
     });
   });
 
-  it('rejects a robot moved away from all stations', () => {
-    expect(
-      validateObjectChanges(map, [
-        { type: 'move', objectType: 'robot', objectId: robotId, x: 9, y: 9 },
-      ]),
-    ).toMatchObject({
-      valid: false,
-      failure: { reason: 'ROBOT_NOT_ADJACENT_TO_STATION' },
+  it('accepts a saved robot moved away from all stations', () => {
+    const changes: ObjectChange[] = [
+      { type: 'move', objectType: 'robot', objectId: robotId, x: 9, y: 9 },
+    ];
+    expect(validateObjectChanges(map, changes)).toEqual({
+      valid: true,
+      operations: changes,
     });
   });
 
