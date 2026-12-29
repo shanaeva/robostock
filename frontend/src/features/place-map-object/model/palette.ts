@@ -1,4 +1,5 @@
 import type { ElementKind } from '@/entities/warehouse-editor';
+
 type PaletteElement = { id: ElementKind; label: string };
 
 export const PALETTE_ELEMENTS = [

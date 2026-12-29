@@ -22,12 +22,17 @@ const eslintConfig = defineConfig([
       // Always use curly braces
       curly: ['error', 'all'],
 
-      // Require blank lines before if and return
+      // Require blank lines before if and return, and after imports
       '@stylistic/padding-line-between-statements': [
         'error',
+        { blankLine: 'always', prev: 'import', next: '*' },
+        { blankLine: 'any', prev: 'import', next: 'import' },
         { blankLine: 'always', prev: '*', next: 'if' },
         { blankLine: 'always', prev: '*', next: 'return' },
       ],
+
+      // Arrow functions return expressions directly instead of `{ return ... }`
+      'arrow-body-style': ['error', 'as-needed'],
 
       // Prefer type over interface
       '@typescript-eslint/consistent-type-definitions': ['error', 'type'],

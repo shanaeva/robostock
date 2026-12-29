@@ -44,14 +44,14 @@ export function useMapSaving(warehouseId: string) {
     queueRef.current.enqueue(commands);
   }, []);
 
-  const confirmLeave = useCallback(() => {
-    return (
+  const confirmLeave = useCallback(
+    () =>
       !queueRef.current?.getState().pendingActions ||
       window.confirm(
         'Есть неподтверждённые изменения. При выходе они могут быть потеряны. Выйти?',
-      )
-    );
-  }, []);
+      ),
+    [],
+  );
 
   return { state, enqueue, confirmLeave };
 }
